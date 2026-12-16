@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidade — Otimizador VencerDigital</title>
+  <meta name="description" content="O que o Otimizador VencerDigital envia, o que nunca envia e como desligar a contagem anônima de uso.">
+  <link rel="stylesheet" href="fontes/fontes.css">
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="icon" href="img/logo-vd.svg">
+  <style>
+    .priv-topo { background: var(--escuro); color: #fff; padding: 150px var(--margem) 70px; }
+    .priv-topo .titulo { font-size: clamp(36px, 5vw, 72px); }
+    .priv-topo p { margin-top: 18px; max-width: 62ch; color: rgba(255, 255, 255, .82); }
+    .priv { max-width: 760px; margin: 0 auto; padding: 56px var(--margem) 90px; }
+    .priv h2 { font: italic 900 clamp(24px, 2.6vw, 34px)/1.05 var(--titulo); text-transform: uppercase; color: var(--tinta); margin: 46px 0 14px; }
+    .priv h2:first-child { margin-top: 0; }
+    .priv p, .priv li { color: var(--tinta); }
+    .priv p + p, .priv p + ul, .priv ul + p, .priv ol + p { margin-top: 12px; }
+    .priv ul, .priv ol { padding-left: 22px; margin-top: 10px; }
+    .priv ul { list-style: disc; }
+    .priv ol { list-style: decimal; }
+    .priv li + li { margin-top: 6px; }
+    .priv a { color: var(--mundo); font-weight: 700; }
+    .priv-resumo { background: #fff; border-radius: 18px; padding: 24px 26px; box-shadow: 0 10px 30px rgba(11, 30, 68, .08); }
+    .priv-resumo p:first-child { font-weight: 800; }
+    .priv-tabela { width: 100%; border-collapse: collapse; margin-top: 14px; background: #fff; border-radius: 14px; overflow: hidden; }
+    .priv-tabela th, .priv-tabela td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--claro-2); vertical-align: top; font-size: 15px; }
+    .priv-tabela th { background: var(--nuvem); font-weight: 800; }
+    .priv-tabela code { font: 500 13px var(--mao); word-break: break-all; }
+    .priv-voltar { margin-top: 48px; }
+  </style>
+</head>
+<body>
+
+<nav class="menu rolou" aria-label="Principal">
+  <a class="marca" href="./"><img src="img/logo-vd.svg" alt="">VencerDigital</a>
+  <div class="menu-links">
+    <a href="./#linha">Recursos</a>
+    <a href="./#galeria">Telas</a>
+  </div>
+  <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" rel="noopener">Baixar grátis</a>
+</nav>
+
+<header class="priv-topo">
+  <h1 class="titulo">Política de <em>privacidade</em></h1>
+  <p>O que o Otimizador VencerDigital envia, o que nunca envia e como desligar. Última atualização: 16/12/2026. Vale a partir da versão 2.2.9.</p>
+</header>
+
+<main class="priv">
+
+  <div class="priv-resumo">
+    <p>Em resumo: tudo o que o Otimizador mede, ajusta e guarda fica no seu PC.</p>
+    <p>Só duas coisas saem dele: a <b>contagem anônima de uso</b>, que vem ligada e você pode desligar, e a <b>opinião que você escrever</b>, só quando você clicar em Enviar. Não vendemos dados, não mostramos anúncios e não usamos nada para traçar seu perfil.</p>
+  </div>
+
+  <h2>Quem cuida dos seus dados</h2>
+  <p>O Otimizador VencerDigital é feito pela Vencer Digital, marca de Carlos Eduardo Campos de Araújo, que é o responsável pelos dados descritos aqui. Para qualquer assunto de privacidade, escreva para <a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a>.</p>
+
+  <h2>Contagem anônima de uso</h2>
+  <p>Uma vez por dia, o app envia três informações. O servidor anota o dia em que recebeu.</p>
+  <table class="priv-tabela">
+    <thead><tr><th>O que vai</th><th>Exemplo</th><th>Para quê</th></tr></thead>
+    <tbody>
+      <tr><td>Código sorteado</td><td><code>3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90</code></td><td>Contar PCs diferentes sem saber de quem são. Não tem relação com seu nome, sua conta, seu hardware ou o nome do PC.</td></tr>
+      <tr><td>Versão do Otimizador</td><td><code>2.2.9</code></td><td>Saber quantos já atualizaram.</td></tr>
+      <tr><td>Windows</td><td><code>11</code></td><td>Saber se ainda vale testar no Windows 10.</td></tr>
+    </tbody>
+  </table>
+  <p><b>Para quê:</b> saber quantos PCs usam o Otimizador, quantos continuam usando e quais versões estão em uso, para decidir o que melhorar.</p>
+  <p><b>Base legal:</b> legítimo interesse (art. 7º, IX, da LGPD). A contagem é apresentada nas Novidades do app e fica explicada em <b>Sobre → Preferências</b>, onde você pode desligar quando quiser.</p>
+  <p><b>Quando:</b> no máximo uma vez por dia, nunca durante um jogo com o Modo Jogo ativo. Se a internet falhar, o app tenta no dia seguinte.</p>
+  <p><b>Como desligar:</b> abra <b>Sobre → Preferências</b> e desligue <b>Contagem anônima de uso</b>. Ao desligar, o app pede ao servidor para apagar os registros daquele código e apaga o código do seu PC.</p>
+
+  <h2>Opinião</h2>
+  <p><b>O que é enviado:</b> a nota de 1 a 5, o texto que você escrever, a versão do Otimizador e se o Windows é 10 ou 11. O código da contagem não vai junto.</p>
+  <p><b>Contato, só se você pedir:</b> o campo de WhatsApp ou e-mail só aparece se você marcar <b>Quero resposta</b>. Usamos esse contato só para responder aquela opinião.</p>
+  <p><b>Base legal:</b> legítimo interesse para a opinião, e o seu consentimento para o contato. Você pode retirar o consentimento a qualquer hora pelo e-mail de privacidade, e apagamos o contato.</p>
+  <p>Não escreva senhas, documentos ou dados de outras pessoas na opinião.</p>
+
+  <h2>O que nunca coletamos</h2>
+  <ul>
+    <li>Nome do PC, nome do usuário, e-mail ou conta da Microsoft.</li>
+    <li>Número de série, endereço da placa de rede ou qualquer identificação do hardware.</li>
+    <li>Processador, placa de vídeo, memória, discos e demais peças.</li>
+    <li>Jogos e programas instalados, FPS, ping, DNS e testes de rede.</li>
+    <li>Resultados do diagnóstico, da Estabilidade e da Saúde do PC.</li>
+    <li>Ajustes aplicados, backups e histórico.</li>
+    <li>Localização.</li>
+  </ul>
+
+  <h2>Endereço IP</h2>
+  <p>Como qualquer site, o servidor vê o endereço IP de quem envia. Não gravamos o IP junto com a contagem nem com a opinião. A Hostinger guarda os registros de acesso do site, com o IP, por até 7 dias, só para segurança e funcionamento do servidor. Depois disso eles expiram.</p>
+
+  <h2>Onde os dados ficam e quem tem acesso</h2>
+  <p>Os dados ficam na hospedagem da Hostinger, contratada pela Vencer Digital, em servidores em São Paulo, no Brasil. Os e-mails enviados para privacidade@vencerdigital.com.br ficam no serviço de e-mail da Hostinger, em data centers na França e na Alemanha. A Hostinger só guarda os dados para nós e não os usa para nada mais. Só o responsável pela Vencer Digital acessa o painel. Ninguém mais recebe os dados.</p>
+
+  <h2>Por quanto tempo</h2>
+  <p>Os registros da contagem e as opiniões são apagados 13 meses depois de recebidos. Podemos manter totais por mês, como "120 PCs ativos em março", que não têm código nem identificam ninguém.</p>
+
+  <h2>Seus direitos</h2>
+  <p>Pela LGPD, você pode pedir para confirmar se temos dados seus, acessá-los, corrigi-los, apagá-los ou se opor ao uso.</p>
+  <ul>
+    <li><b>Contagem:</b> desligar a chave já apaga os registros do seu código. Para um pedido por e-mail, mande o código que aparece em <b>Sobre</b>, porque é a única forma de encontrar seus registros. Nós não sabemos quem é dono de cada código.</li>
+    <li><b>Opinião com contato:</b> escreva para o e-mail de privacidade com o contato que você usou.</li>
+  </ul>
+  <p>Respondemos em até 15 dias. Se não ficar satisfeito, você pode reclamar na Autoridade Nacional de Proteção de Dados (<a href="https://www.gov.br/anpd" target="_blank" rel="noopener">ANPD</a>).</p>
+
+  <h2>Menores de idade</h2>
+  <p>O Otimizador não pede dados de identificação. Menores de 18 anos só devem preencher o contato na opinião com a autorização de um responsável.</p>
+
+  <h2>Segurança</h2>
+  <p>Todos os envios usam conexão criptografada (HTTPS). O servidor só aceita os campos descritos aqui e recusa qualquer outro. O autoteste do app confere isso antes de cada versão ser publicada.</p>
+
+  <h2>Mudanças nesta política</h2>
+  <p>Se esta política mudar, a data no topo muda, e o aviso aparece em <b>Sobre → Novidades</b> na versão seguinte do app. Uma mudança que colete algo novo só vale depois desse aviso.</p>
+
+  <h2>Contato</h2>
+  <p><a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a></p>
+
+  <p class="priv-voltar"><a class="botao botao-escuro" href="./">Voltar ao site</a></p>
+</main>
+
+<footer class="rodape">
+  <div class="rodape-colunas">
+    <div>
+      <p class="marca"><img src="img/logo-vd.svg" alt="" style="width:28px;height:28px;margin-right:10px">VencerDigital</p>
+      <p>Deixa o PC que você já tem mais rápido. De graça, e sem mexer no que você não mandou.</p>
+    </div>
+    <div>
+      <h3>Fale com a gente</h3>
+      <a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a>
+      <a href="https://www.vencerdigital.com.br" target="_blank" rel="noopener">vencerdigital.com.br</a>
+      <a href="https://wa.me/5577991290375" target="_blank" rel="noopener">WhatsApp (77) 99129-0375</a>
+    </div>
+  </div>
+  <div class="rodape-palavra" aria-hidden="true">VENCER</div>
+</footer>
+
+</body>
+</html>
