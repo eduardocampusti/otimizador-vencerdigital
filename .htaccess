@@ -6,7 +6,7 @@ RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # O deploy por Git deixa a pasta .git no servidor: nunca servir
-RedirectMatch 404 /\.git
+RedirectMatch 404 /\.(git|hostinger)
 
 # Arquivos de apoio do repositório não são páginas do site
 <FilesMatch "^(README\.md|rodar-localhost\.cmd|servidor\.mjs)$">
