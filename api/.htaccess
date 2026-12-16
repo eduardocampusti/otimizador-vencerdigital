@@ -1,0 +1,9 @@
+# Endereços da contagem anônima de uso e das opiniões do Otimizador.
+Options -Indexes
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store"
+  Header set X-Robots-Tag "noindex"
+</IfModule>
