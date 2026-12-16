@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs><linearGradient id="gpu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#2E7BE0"/></linearGradient></defs>
+  <rect x="24" y="66" width="192" height="108" rx="18" fill="#0E1E3C" stroke="url(#gpu)" stroke-width="12"/>
+  <circle cx="84" cy="120" r="26" fill="none" stroke="url(#gpu)" stroke-width="10"/>
+  <path d="M84 100v40M64 120h40M70 106l28 28M70 134l28-28" stroke="url(#gpu)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="160" cy="120" r="26" fill="none" stroke="url(#gpu)" stroke-width="10"/>
+  <path d="M160 100v40M140 120h40M146 106l28 28M146 134l28-28" stroke="url(#gpu)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M44 174v30M72 174v30" stroke="url(#gpu)" stroke-width="12" stroke-linecap="round"/>
+</svg>

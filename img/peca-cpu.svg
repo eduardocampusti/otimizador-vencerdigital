@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs><linearGradient id="cpu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E7BE0"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+  <g stroke="url(#cpu)" stroke-width="12" stroke-linecap="round">
+    <path d="M78 54v-26M120 54v-26M162 54v-26M78 212v-26M120 212v-26M162 212v-26"/>
+    <path d="M54 78h-26M54 120h-26M54 162h-26M212 78h26M212 120h26M212 162h26"/>
+  </g>
+  <rect x="54" y="54" width="132" height="132" rx="22" fill="#0E1E3C" stroke="url(#cpu)" stroke-width="12"/>
+  <rect x="90" y="90" width="60" height="60" rx="12" fill="url(#cpu)"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs><linearGradient id="ping" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+  <circle cx="68" cy="176" r="20" fill="url(#ping)"/>
+  <path d="M110 134a60 60 0 0 1 0 0M104 140a52 52 0 0 1 36 52" fill="none"/>
+  <path d="M98 150a66 66 0 0 1 58 58" stroke="url(#ping)" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M110 110a106 106 0 0 1 98 98" stroke="url(#ping)" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.75"/>
+  <path d="M120 72a158 158 0 0 1 136 136" stroke="url(#ping)" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.45"/>
+</svg>

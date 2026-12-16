@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otimizador VencerDigital — deixa o PC que você já tem mais rápido</title>
+  <meta name="description" content="Otimizador de PC para Windows, grátis. Nota de saúde, Modo Jogo com FPS ao vivo, ping dos jogos e DNS. Honesto e 100% reversível.">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preload" as="font" type="font/woff2" href="fontes/rubik-latin-900-italic.woff2" crossorigin>
+  <link rel="stylesheet" href="fontes/fontes.css">
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="icon" href="img/logo-vd.svg">
+  <link rel="preload" as="image" href="img/telas/inicio.webp">
+</head>
+<body>
+
+<div class="progresso" aria-hidden="true"><i></i></div>
+
+<nav class="menu" aria-label="Principal">
+  <a class="marca" href="#topo"><img src="img/logo-vd.svg" alt="">VencerDigital</a>
+  <div class="menu-links">
+    <a href="#linha">Recursos</a>
+    <a href="#galeria">Telas</a>
+    <a href="#monte">Otimização</a>
+    <a href="#destaque">Por dentro</a>
+  </div>
+  <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
+</nav>
+
+<main>
+
+<!-- ============ CENA 1 — TOPO: a palavra gigante, o app na frente, o pilar muda o mundo inteiro ============ -->
+<header class="topo" id="topo" data-variante="1">
+  <div class="topo-fundo" aria-hidden="true">
+    <div class="topo-brilho"></div>
+    <div class="palavra"><span class="palavra-txt">OTIMIZADOR</span></div>
+
+    <!-- peças de PC flutuantes de cada pilar -->
+    <div class="flutuantes ativo" data-v="1">
+      <div class="flut f1" style="--d:26"><img src="img/peca-cpu.svg" alt=""></div>
+      <div class="flut f2" style="--d:16"><img src="img/peca-ram.svg" alt=""></div>
+      <div class="flut f3" style="--d:38"><img src="img/peca-velocidade.svg" alt=""></div>
+      <div class="flut f4" style="--d:10"><img src="img/peca-escudo.svg" alt=""></div>
+    </div>
+    <div class="flutuantes" data-v="2">
+      <div class="flut f1" style="--d:26"><img src="img/peca-gpu.svg" alt=""></div>
+      <div class="flut f2" style="--d:16"><img src="img/peca-velocidade.svg" alt=""></div>
+      <div class="flut f3" style="--d:38"><img src="img/peca-cpu.svg" alt=""></div>
+      <div class="flut f4" style="--d:10"><img src="img/peca-ram.svg" alt=""></div>
+    </div>
+    <div class="flutuantes" data-v="3">
+      <div class="flut f1" style="--d:26"><img src="img/peca-ping.svg" alt=""></div>
+      <div class="flut f2" style="--d:16"><img src="img/peca-dns.svg" alt=""></div>
+      <div class="flut f3" style="--d:38"><img src="img/peca-escudo.svg" alt=""></div>
+      <div class="flut f4" style="--d:10"><img src="img/peca-ping.svg" alt=""></div>
+    </div>
+    <div class="faixa-curva"></div>
+  </div>
+
+  <!-- o app viaja sem ser cortado -->
+  <div class="vaga" id="vaga">
+    <div class="viajante" id="viajante">
+      <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="Tela Início do Otimizador: nota de saúde do PC e medidores ao vivo">
+      <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="Tela Modo Jogo do Otimizador: FPS ao vivo">
+      <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="Tela Rede do Otimizador: ping do jogo e comparação de DNS">
+    </div>
+  </div>
+
+  <div class="topo-texto">
+    <h1 class="rotulo">Otimizador VencerDigital</h1>
+    <div class="variante-textos">
+      <div class="variante-texto ativo" data-v="1">
+        <p class="variante-nome">Desempenho <em>sem enrolação</em></p>
+        <p class="variante-desc">Uma nota de 0 a 100 pro seu PC e um botão <b>Resolver</b> em cada recomendação. Nada muda até você aplicar.</p>
+      </div>
+      <div class="variante-texto" data-v="2">
+        <p class="variante-nome">Modo Jogo <em>com FPS ao vivo</em></p>
+        <p class="variante-desc">Prioriza o jogo, mede o FPS com o PresentMon da Intel e, no fim, diz o que mais limitou a partida.</p>
+      </div>
+      <div class="variante-texto" data-v="3">
+        <p class="variante-nome">Rede &amp; ping <em>do jeito certo</em></p>
+        <p class="variante-desc">Testa o servidor do jogo, compara os provedores de DNS e desfaz qualquer troca com um clique.</p>
+      </div>
+    </div>
+    <div class="topo-acoes">
+      <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
+    </div>
+    <p class="baixar-info">Versão <b data-versao>2.2.8</b> · Windows 10 e 11 · <span data-tamanho>77 MB</span></p>
+  </div>
+
+  <div class="topo-lado">
+    <p class="lado-titulo">Três pilares, <br>um app só</p>
+    <!-- cada botão muda o "mundo" de cor -->
+    <div class="trocador" role="group" aria-label="Trocar o pilar em destaque">
+      <button type="button" data-v="1" data-cor="#123C8C" data-cor-luz="#2E7BE0" aria-pressed="true"><img src="img/telas/inicio.webp" alt=""><span>Desempenho</span></button>
+      <button type="button" data-v="2" data-cor="#4C1D95" data-cor-luz="#8A5CF6" aria-pressed="false"><img src="img/telas/jogos-modo-jogo.webp" alt=""><span>Jogos</span></button>
+      <button type="button" data-v="3" data-cor="#0B5A6E" data-cor-luz="#22D3EE" aria-pressed="false"><img src="img/telas/rede-dns.webp" alt=""><span>Rede</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ FAIXA — letreiro que corre com a rolagem ============ -->
+<section class="faixa" aria-hidden="true">
+  <div class="faixa-linha" data-dir="1">
+    <div class="faixa-trilho">
+      <span class="faixa-texto">Grátis <i>✦</i> 100% reversível <i>✦</i> FPS medido de verdade <i>✦</i> 129 jogos <i>✦</i> Windows 10 e 11 <i>✦</i></span>
+      <span class="faixa-texto">Grátis <i>✦</i> 100% reversível <i>✦</i> FPS medido de verdade <i>✦</i> 129 jogos <i>✦</i> Windows 10 e 11 <i>✦</i></span>
+    </div>
+  </div>
+  <div class="faixa-linha contorno" data-dir="-1">
+    <div class="faixa-trilho">
+      <span class="faixa-texto">Sem login <i>✦</i> Sem assinatura <i>✦</i> Backup antes de tudo <i>✦</i> Selo de evidência <i>✦</i> 6 DNS na hora <i>✦</i></span>
+      <span class="faixa-texto">Sem login <i>✦</i> Sem assinatura <i>✦</i> Backup antes de tudo <i>✦</i> Selo de evidência <i>✦</i> 6 DNS na hora <i>✦</i></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CENA 2 — APRESENTAÇÃO ============ -->
+<section class="apresenta" id="apresenta">
+  <div class="parada" id="parada-1" data-rola>
+    <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="" loading="lazy">
+    <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="" loading="lazy">
+    <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="" loading="lazy">
+    <img class="em-volta e1" src="img/peca-velocidade.svg" alt="" loading="lazy" data-revela="crescer">
+    <img class="em-volta e2" src="img/peca-escudo.svg" alt="" loading="lazy" data-revela="crescer" data-atraso="120">
+  </div>
+  <div class="apresenta-texto">
+    <h2 class="titulo" data-letras>O PC que você já tem, <em>mais rápido.</em></h2>
+    <p class="mao" data-revela="surgir" data-atraso="250">medido no seu PC, não estimado</p>
+    <ul class="pontos">
+      <li data-revela="subir"><b>1</b><div><strong>100% grátis</strong><span>Sem login, sem licença, sem assinatura.</span></div></li>
+      <li data-revela="subir" data-atraso="120"><b>2</b><div><strong>Tudo reversível</strong><span>Backup antes de aplicar e Desfazer em cada mudança.</span></div></li>
+      <li data-revela="subir" data-atraso="240"><b>3</b><div><strong>Só a verdade</strong><span>Nada de "+30% de FPS". Só números medidos de verdade.</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ CENA 3 — RECURSOS: cartões coloridos, o ícone saindo por cima ============ -->
+<section class="linha" id="linha" data-rola>
+  <div class="linha-topo">
+    <h2 class="titulo tinta" data-letras>Tudo num <em>app só</em></h2>
+    <p class="mao mao-escura" data-revela="surgir" data-atraso="250">12 telas, zero jargão</p>
+  </div>
+  <div class="cartoes">
+    <article class="cartao" style="--cor:#123C8C">
+      <div class="cartao-produto">
+        <img src="img/peca-velocidade.svg" alt="Medidor de velocidade" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-cpu.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Início</p>
+      <h3>Nota de saúde 0–100</h3>
+      <p>Uma nota honesta do PC, a evolução em 7 e 30 dias e "o que fazer agora" com um clique.</p>
+    </article>
+    <article class="cartao" style="--cor:#4C1D95">
+      <div class="cartao-produto">
+        <img src="img/peca-gpu.svg" alt="Placa de vídeo" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-velocidade.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Jogos</p>
+      <h3>Modo Jogo &amp; FPS</h3>
+      <p>Prioriza o jogo, mede FPS real com o PresentMon da Intel e mostra o que limitou cada partida.</p>
+    </article>
+    <article class="cartao" style="--cor:#0B5A6E">
+      <div class="cartao-produto">
+        <img src="img/peca-ping.svg" alt="Sinal de ping" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-dns.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Rede</p>
+      <h3>Ping &amp; DNS</h3>
+      <p>Testa o servidor do jogo, compara 6 provedores de DNS e troca com backup do IPv4 e do IPv6.</p>
+    </article>
+    <article class="cartao" style="--cor:#0E2A5E">
+      <div class="cartao-produto">
+        <img src="img/peca-ram.svg" alt="Memória RAM" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-limpar.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Otimizar</p>
+      <h3>Memória &amp; limpeza</h3>
+      <p>Libera RAM e cache, mostra quem mais consome e limpa temporários a partir de uma análise.</p>
+    </article>
+    <article class="cartao" style="--cor:#155E75">
+      <div class="cartao-produto">
+        <img src="img/peca-cpu.svg" alt="Processador" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-escudo.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Diagnóstico</p>
+      <h3>Meu PC por dentro</h3>
+      <p>Processador, vídeo, discos e cada pente de memória, com saúde, temperatura e estabilidade.</p>
+    </article>
+    <article class="cartao" style="--cor:#5B2BD6">
+      <div class="cartao-produto">
+        <img src="img/peca-escudo.svg" alt="Escudo" data-inteiro loading="lazy">
+        <img class="solto" src="img/peca-ram.svg" alt="" aria-hidden="true" loading="lazy">
+      </div>
+      <p class="cartao-linha">Histórico</p>
+      <h3>Desfazer qualquer coisa</h3>
+      <p>Linha do tempo de tudo que mudou, com Desfazer em cada item e ponto de restauração.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ CENA 4 — MONTE SUA OTIMIZAÇÃO: toque e a tarefa cai no app ============ -->
+<section class="monte" id="monte" data-rola>
+  <div class="monte-palavra" aria-hidden="true"><span>Otimize <i>✦</i> Monte <i>✦</i> Jogue</span></div>
+  <div class="monte-grade">
+    <div class="monte-produto" data-rola>
+      <div class="monte-zona" id="monte-zona" aria-hidden="true"></div>
+      <img class="ativo" data-v="1" src="img/telas/inicio.webp" alt="App do pilar Desempenho" data-inteiro loading="lazy">
+      <img data-v="2" src="img/telas/jogos-modo-jogo.webp" alt="App do pilar Jogos" data-inteiro loading="lazy">
+      <img data-v="3" src="img/telas/rede-dns.webp" alt="App do pilar Rede" data-inteiro loading="lazy">
+    </div>
+    <div class="monte-lado">
+      <h2 class="titulo tinta" data-letras>Monte sua otimização</h2>
+      <p class="mao mao-escura" data-revela="surgir" data-atraso="250">toque e veja cair no app</p>
+      <div class="opcoes" role="group" aria-label="Escolha o que rodar">
+        <button type="button" data-img="img/peca-limpar.svg" data-nome="Liberar memória"><img src="img/peca-limpar.svg" alt="" loading="lazy">Liberar memória</button>
+        <button type="button" data-img="img/peca-ram.svg" data-nome="Limpar temporários"><img src="img/peca-ram.svg" alt="" loading="lazy">Limpar temporários</button>
+        <button type="button" data-img="img/peca-dns.svg" data-nome="DNS rápido"><img src="img/peca-dns.svg" alt="" loading="lazy">DNS rápido</button>
+        <button type="button" data-img="img/peca-velocidade.svg" data-nome="Modo Jogo"><img src="img/peca-velocidade.svg" alt="" loading="lazy">Modo Jogo</button>
+      </div>
+      <p class="monte-resumo" aria-live="polite"><span>Seu plano:</span> <b id="monte-texto" data-base="Desempenho">Desempenho, do jeito que veio</b></p>
+      <div class="monte-acoes">
+        <button type="button" class="botao botao-escuro" id="monte-guardar">Copiar meu plano</button>
+        <button type="button" class="botao botao-fio-escuro" id="monte-limpar">Começar de novo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CENA 5 — POR DENTRO: a lista acende enquanto o app fica em cena ============ -->
+<section class="destaque" id="destaque" data-presa data-telas="2.6" data-etapas="4">
+  <div class="palco">
+    <div class="destaque-miolo">
+      <div class="destaque-texto">
+        <p class="cartao-linha">Por que confiar</p>
+        <h2 class="titulo">O que tem <em>por dentro</em></h2>
+        <ul class="acende">
+          <li>Escrito do zero em .NET 10</li>
+          <li>FPS real com o PresentMon da Intel</li>
+          <li>129 jogos, 17 com perfil próprio</li>
+          <li>Backup antes de cada mudança</li>
+        </ul>
+      </div>
+      <div class="destaque-produto">
+        <img src="img/telas/otimizar-ajustes.webp" alt="Tela Otimizar · Ajustes, com selo de evidência em cada ajuste" data-inteiro loading="lazy" data-gira>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GALERIA — o app de verdade (15 telas reais) ============ -->
+<section class="galeria" id="galeria">
+  <div class="galeria-topo">
+    <h2 class="titulo" data-letras>O app <em>de verdade</em></h2>
+    <p class="mao" data-revela="surgir" data-atraso="200">15 telas capturadas do app real 2.2.8</p>
+  </div>
+  <div class="galeria-grupos">
+
+    <div class="galeria-grupo">
+      <h3>Início &amp; <em>Diagnóstico</em></h3>
+      <p class="sub">O painel do PC e a gaveta que explica a nota, mostra a configuração real e lê os erros do Windows em português claro.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/inicio.webp" alt="Tela Início" loading="lazy"><figcaption><b>Início</b><span>Nota de saúde 0–100 e uso ao vivo</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-verificacoes.webp" alt="Diagnóstico · Verificações" loading="lazy"><figcaption><b>Diagnóstico · Verificações</b><span>A nota explicada item por item</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-meu-pc.webp" alt="Diagnóstico · Meu PC" loading="lazy"><figcaption><b>Diagnóstico · Meu PC</b><span>Processador, vídeo, discos e cada pente de RAM</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-estabilidade.webp" alt="Diagnóstico · Estabilidade" loading="lazy"><figcaption><b>Diagnóstico · Estabilidade</b><span>Erros do Windows traduzidos</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Otimizar</h3>
+      <p class="sub">Todos os ajustes num lugar só, com selo de evidência, e as limpezas que mostram o tamanho real antes de agir.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-ajustes.webp" alt="Otimizar · Ajustes" loading="lazy"><figcaption><b>Ajustes</b><span>64 ajustes com selo de evidência</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-memoria.webp" alt="Otimizar · Memória" loading="lazy"><figcaption><b>Memória</b><span>Quem usa a RAM e liberação segura</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-armazenamento.webp" alt="Otimizar · Armazenamento" loading="lazy"><figcaption><b>Armazenamento</b><span>Espaço recuperável, mostrado antes</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-inicializacao.webp" alt="Otimizar · Inicialização" loading="lazy"><figcaption><b>Inicialização</b><span>O que abre junto com o Windows</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Jogos</h3>
+      <p class="sub">Perfil gráfico por jogo, o Modo Jogo que prioriza a partida e o resumo do que mais limitou o desempenho.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-biblioteca.webp" alt="Jogos · Biblioteca" loading="lazy"><figcaption><b>Biblioteca</b><span>17 jogos com perfil gráfico próprio</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-modo-jogo.webp" alt="Jogos · Modo Jogo" loading="lazy"><figcaption><b>Modo Jogo</b><span>Prioriza o jogo e mede o FPS</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-partidas.webp" alt="Jogos · Partidas" loading="lazy"><figcaption><b>Partidas</b><span>Resumo e o que limitou cada partida</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Rede</h3>
+      <p class="sub">Medições reais de ping, perda e estabilidade, e a comparação de DNS com troca reversível.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-conexao.webp" alt="Rede · Conexão" loading="lazy"><figcaption><b>Conexão</b><span>Ping, perda e estabilidade reais</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-dns.webp" alt="Rede · DNS" loading="lazy"><figcaption><b>DNS</b><span>Compara 6 provedores e troca com backup</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Histórico &amp; <em>Sobre</em></h3>
+      <p class="sub">A linha do tempo de tudo o que o app fez, com Desfazer, e a tela de versão, novidades e contato.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/historico.webp" alt="Histórico" loading="lazy"><figcaption><b>Histórico</b><span>Tudo que mudou, com Desfazer</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/sobre.webp" alt="Sobre" loading="lazy"><figcaption><b>Sobre</b><span>Versão, novidades e contato</span></figcaption></figure>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ CENA 6 — FECHO: os três pilares juntos e UMA chamada ============ -->
+<section class="fecho" id="fecho">
+  <p class="selo-fecho" data-revela="surgir">Grátis · Windows 10 e 11</p>
+  <h2 class="titulo" data-letras>Deixe seu PC <em>voar hoje</em></h2>
+  <div class="fecho-produtos" data-rola>
+    <img src="img/telas/jogos-modo-jogo.webp" alt="Pilar Jogos" data-revela="subir" data-inteiro loading="lazy">
+    <img src="img/telas/inicio.webp" alt="Pilar Desempenho" data-revela="subir" data-atraso="140" data-inteiro loading="lazy">
+    <img src="img/telas/rede-dns.webp" alt="Pilar Rede" data-revela="subir" data-atraso="280" data-inteiro loading="lazy">
+  </div>
+  <p class="fecho-selecao">Baixe, abra e veja a nota do seu PC em segundos. Sem instalar nada por trás.</p>
+  <div class="fecho-acoes">
+    <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
+    <a class="botao botao-fio" href="https://discord.com/users/912123336870469662" target="_blank" rel="noopener">Falar no Discord</a>
+  </div>
+  <div class="fecho-versao">
+    <p>Versão <b data-versao>2.2.8</b> · publicada em <span data-data>15/12/2026</span> · <span data-tamanho>77 MB</span> · SHA-256 <code data-sha title="e9fb72df606f37525c44e3e8f6d6d74fe25c2c8d4a25c0259d94d59add0fd2e4">e9fb72df606f…</code></p>
+    <p class="fecho-notas"><b>Novidades:</b> <span data-notas>Novo visual em Otimizar, Jogos, Rede, Histórico e Sobre. Filtros compactos, gráficos de uso no Modo Jogo, comparação de DNS e revisão mais clara das mudanças.</span></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="rodape" data-rola>
+  <div class="rodape-colunas">
+    <div>
+      <p class="marca"><img src="img/logo-vd.svg" alt="" style="width:28px;height:28px;margin-right:10px">VencerDigital</p>
+      <p>Deixa o PC que você já tem mais rápido. De graça, e sem mexer no que você não mandou.</p>
+    </div>
+    <div>
+      <h3>O app</h3>
+      <a href="#linha">Recursos</a><a href="#monte">Otimização</a><a href="#destaque">Por dentro</a><a href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
+    </div>
+    <div>
+      <h3>Fale com a gente</h3>
+      <a href="https://www.vencerdigital.com.br" target="_blank" rel="noopener">vencerdigital.com.br</a>
+      <a href="https://instagram.com/vencerdigital.ia" target="_blank" rel="noopener">Instagram @vencerdigital.ia</a>
+      <a href="https://wa.me/5577991290375" target="_blank" rel="noopener">WhatsApp (77) 99129-0375</a>
+      <a href="https://discord.com/users/912123336870469662" target="_blank" rel="noopener">Discord</a>
+      <p class="aviso">Otimizador para Windows · .NET 10 + WPF · versão <span data-versao>2.2.8</span>. As telas são capturas reais do app, feitas num PC de teste.</p>
+    </div>
+  </div>
+  <div class="rodape-palavra" aria-hidden="true">VENCER</div>
+</footer>
+
+<div class="recado" id="recado" role="status" aria-live="polite"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Site do Otimizador VencerDigital (otimizador.vencerdigital.com.br)
+
+# Sempre em HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# O deploy por Git deixa a pasta .git no servidor: nunca servir
+RedirectMatch 404 /\.git
+
+# Arquivos de apoio do repositório não são páginas do site
+<FilesMatch "^(README\.md|rodar-localhost\.cmd|servidor\.mjs)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # Fontes e imagens: cache longo
+  <FilesMatch "\.(woff2|webp|svg)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # Estilo e script: revalidar a cada hora
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
+  # Página e versão: sempre conferir (a versão nova aparece na hora)
+  <FilesMatch "^(index\.html|versao\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
