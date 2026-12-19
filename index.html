@@ -9,15 +9,21 @@
   <link rel="preload" as="font" type="font/woff2" href="fontes/rubik-latin-900-italic.woff2" crossorigin>
   <link rel="stylesheet" href="fontes/fontes.css">
   <link rel="stylesheet" href="estilo.css">
-  <link rel="icon" href="img/logo-vd.svg">
+  <link rel="stylesheet" href="css/feedback.css">
+  <link rel="icon" type="image/svg+xml" href="img/favicon-vd.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="img/favicon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
   <link rel="preload" as="image" href="img/telas/inicio.webp">
 </head>
 <body>
 
 <div class="progresso" aria-hidden="true"><i></i></div>
 
+<a class="pular-demo" href="#apresenta" hidden>Pular demonstração</a>
 <nav class="menu" aria-label="Principal">
-  <a class="marca" href="#topo"><img src="img/logo-vd.svg" alt="">VencerDigital</a>
+  <a class="marca" href="#topo" aria-label="VencerDigital — voltar ao início"><img src="img/vencer-digital-horizontal.svg" alt="VencerDigital" width="1952" height="393"></a>
   <div class="menu-links">
     <a href="#linha">Recursos</a>
     <a href="#galeria">Telas</a>
@@ -29,6 +35,17 @@
 
 <main>
 
+<div class="passagem">
+<div class="fundo-cenas" aria-hidden="true">
+  <div class="narrativa-cena" data-modo="compacta" data-lado="esquerda">
+    <div class="narrativa-bloco">
+      <p class="narrativa-id"></p>
+      <p class="narrativa-titulo"></p>
+      <p class="narrativa-desc"></p>
+    </div>
+  </div>
+  <p class="legenda-cena"></p>
+</div>
 <!-- ============ CENA 1 — TOPO: a palavra gigante, o app na frente, o pilar muda o mundo inteiro ============ -->
 <header class="topo" id="topo" data-variante="1">
   <div class="topo-fundo" aria-hidden="true">
@@ -59,10 +76,14 @@
 
   <!-- o app viaja sem ser cortado -->
   <div class="vaga" id="vaga">
-    <div class="viajante" id="viajante">
-      <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="Tela Início do Otimizador: nota de saúde do PC e medidores ao vivo">
-      <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="Tela Modo Jogo do Otimizador: FPS ao vivo">
-      <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="Tela Rede do Otimizador: ping do jogo e comparação de DNS">
+    <div class="trilho-janela">
+      <div class="viajante" id="viajante">
+        <div class="moldura">
+          <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="Tela Início do Otimizador: nota de saúde do PC e medidores ao vivo">
+          <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="Tela Modo Jogo do Otimizador: FPS ao vivo">
+          <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="Tela Rede do Otimizador: ping do jogo e comparação de DNS">
+        </div>
+      </div>
     </div>
   </div>
 
@@ -70,31 +91,32 @@
     <h1 class="rotulo">Otimizador VencerDigital</h1>
     <div class="variante-textos">
       <div class="variante-texto ativo" data-v="1">
-        <p class="variante-nome">Desempenho <em>sem enrolação</em></p>
-        <p class="variante-desc">Uma nota de 0 a 100 pro seu PC e um botão <b>Resolver</b> em cada recomendação. Nada muda até você aplicar.</p>
+        <p class="variante-nome">Seu PC. <em>Mais ágil.</em></p>
+        <p class="variante-desc">Otimize seu computador ou notebook para trabalhar, jogar e transmitir vídeos ao vivo.</p>
       </div>
       <div class="variante-texto" data-v="2">
-        <p class="variante-nome">Modo Jogo <em>com FPS ao vivo</em></p>
-        <p class="variante-desc">Prioriza o jogo, mede o FPS com o PresentMon da Intel e, no fim, diz o que mais limitou a partida.</p>
+        <p class="variante-nome">Seu jogo. <em>Seu FPS.</em></p>
+        <p class="variante-desc">Acompanhe o FPS e descubra o que limitou o desempenho em cada partida.</p>
       </div>
       <div class="variante-texto" data-v="3">
-        <p class="variante-nome">Rede &amp; ping <em>do jeito certo</em></p>
-        <p class="variante-desc">Testa o servidor do jogo, compara os provedores de DNS e desfaz qualquer troca com um clique.</p>
+        <p class="variante-nome">Ping e <em>estabilidade.</em></p>
+        <p class="variante-desc">Teste sua conexão, identifique perdas de pacotes e compare servidores DNS.</p>
       </div>
     </div>
     <div class="topo-acoes">
       <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
     </div>
-    <p class="baixar-info">Versão <b data-versao>2.2.8</b> · Windows 10 e 11 · <span data-tamanho>77 MB</span></p>
+    <p class="baixar-info"><span data-meta-versao hidden>Versão <b data-versao></b> · </span>Windows 10 e 11<span data-meta-tamanho hidden> · <span data-tamanho></span></span></p>
   </div>
 
   <div class="topo-lado">
-    <p class="lado-titulo">Três pilares, <br>um app só</p>
+    <p class="lado-titulo">Trabalho, jogos <br>e transmissões.</p>
+    <button class="pausa-topo" type="button" aria-label="Pausar animações automáticas" title="Pausar animações automáticas" hidden></button>
     <!-- cada botão muda o "mundo" de cor -->
     <div class="trocador" role="group" aria-label="Trocar o pilar em destaque">
-      <button type="button" data-v="1" data-cor="#123C8C" data-cor-luz="#2E7BE0" aria-pressed="true"><img src="img/telas/inicio.webp" alt=""><span>Desempenho</span></button>
-      <button type="button" data-v="2" data-cor="#4C1D95" data-cor-luz="#8A5CF6" aria-pressed="false"><img src="img/telas/jogos-modo-jogo.webp" alt=""><span>Jogos</span></button>
-      <button type="button" data-v="3" data-cor="#0B5A6E" data-cor-luz="#22D3EE" aria-pressed="false"><img src="img/telas/rede-dns.webp" alt=""><span>Rede</span></button>
+      <button type="button" data-v="1" data-cor="#123C8C" data-cor-luz="#2E7BE0" data-acento-pilar="#22D3EE" aria-pressed="true"><span class="trocador-thumb"><img src="img/telas/inicio.webp" alt=""></span><span class="trocador-nome">Desempenho</span></button>
+      <button type="button" data-v="2" data-cor="#4C1D95" data-cor-luz="#8A5CF6" data-acento-pilar="#C4B5FD" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/jogos-modo-jogo.webp" alt=""></span><span class="trocador-nome">Jogos</span></button>
+      <button type="button" data-v="3" data-cor="#0B5A6E" data-cor-luz="#22D3EE" data-acento-pilar="#67E8F9" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/rede-dns.webp" alt=""></span><span class="trocador-nome">Rede</span></button>
     </div>
   </div>
 </header>
@@ -103,20 +125,20 @@
 <section class="faixa" aria-hidden="true">
   <div class="faixa-linha" data-dir="1">
     <div class="faixa-trilho">
-      <span class="faixa-texto">Grátis <i>✦</i> 100% reversível <i>✦</i> FPS medido de verdade <i>✦</i> 129 jogos <i>✦</i> Windows 10 e 11 <i>✦</i></span>
-      <span class="faixa-texto">Grátis <i>✦</i> 100% reversível <i>✦</i> FPS medido de verdade <i>✦</i> 129 jogos <i>✦</i> Windows 10 e 11 <i>✦</i></span>
+      <span class="faixa-texto">Trabalho <i>✦</i> Jogos <i>✦</i> Transmissões ao vivo <i>✦</i> Computadores e notebooks <i>✦</i> Windows 10 e 11 <i>✦</i></span>
+      <span class="faixa-texto">Trabalho <i>✦</i> Jogos <i>✦</i> Transmissões ao vivo <i>✦</i> Computadores e notebooks <i>✦</i> Windows 10 e 11 <i>✦</i></span>
     </div>
   </div>
   <div class="faixa-linha contorno" data-dir="-1">
     <div class="faixa-trilho">
-      <span class="faixa-texto">Sem login <i>✦</i> Sem assinatura <i>✦</i> Backup antes de tudo <i>✦</i> Selo de evidência <i>✦</i> 6 DNS na hora <i>✦</i></span>
-      <span class="faixa-texto">Sem login <i>✦</i> Sem assinatura <i>✦</i> Backup antes de tudo <i>✦</i> Selo de evidência <i>✦</i> 6 DNS na hora <i>✦</i></span>
+      <span class="faixa-texto">Grátis <i>✦</i> Sem assinatura <i>✦</i> 100% reversível <i>✦</i> Backup antes de tudo <i>✦</i> FPS medido de verdade <i>✦</i> 6 DNS na hora <i>✦</i></span>
+      <span class="faixa-texto">Grátis <i>✦</i> Sem assinatura <i>✦</i> 100% reversível <i>✦</i> Backup antes de tudo <i>✦</i> FPS medido de verdade <i>✦</i> 6 DNS na hora <i>✦</i></span>
     </div>
   </div>
 </section>
 
 <!-- ============ CENA 2 — APRESENTAÇÃO ============ -->
-<section class="apresenta" id="apresenta">
+<section class="apresenta" id="apresenta" tabindex="-1" aria-labelledby="titulo-apresenta">
   <div class="parada" id="parada-1" data-rola>
     <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="" loading="lazy">
     <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="" loading="lazy">
@@ -125,7 +147,7 @@
     <img class="em-volta e2" src="img/peca-escudo.svg" alt="" loading="lazy" data-revela="crescer" data-atraso="120">
   </div>
   <div class="apresenta-texto">
-    <h2 class="titulo" data-letras>O PC que você já tem, <em>mais rápido.</em></h2>
+    <h2 class="titulo" id="titulo-apresenta" data-letras>O PC que você já tem, <em>mais rápido.</em></h2>
     <p class="mao" data-revela="surgir" data-atraso="250">medido no seu PC, não estimado</p>
     <ul class="pontos">
       <li data-revela="subir"><b>1</b><div><strong>100% grátis</strong><span>Sem login, sem licença, sem assinatura.</span></div></li>
@@ -135,66 +157,68 @@
   </div>
 </section>
 
-<!-- ============ CENA 3 — RECURSOS: cartões coloridos, o ícone saindo por cima ============ -->
-<section class="linha" id="linha" data-rola>
+</div><!-- passagem -->
+
+<!-- ============ CENA 3 — RECURSOS: grade controlada, ícones uniformes e interações independentes ============ -->
+<section class="linha" id="linha">
   <div class="linha-topo">
     <h2 class="titulo tinta" data-letras>Tudo num <em>app só</em></h2>
-    <p class="mao mao-escura" data-revela="surgir" data-atraso="250">12 telas, zero jargão</p>
+    <p class="mao mao-escura" data-revela="surgir" data-atraso="120">Recursos para trabalhar, jogar e transmitir ao vivo.</p>
   </div>
   <div class="cartoes">
     <article class="cartao" style="--cor:#123C8C">
       <div class="cartao-produto">
-        <img src="img/peca-velocidade.svg" alt="Medidor de velocidade" data-inteiro loading="lazy">
+        <img src="img/peca-velocidade.svg" alt="Indicador de desempenho e saúde do PC" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-cpu.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
-      <p class="cartao-linha">Início</p>
-      <h3>Nota de saúde 0–100</h3>
-      <p>Uma nota honesta do PC, a evolução em 7 e 30 dias e "o que fazer agora" com um clique.</p>
+      <p class="cartao-linha">Desempenho</p>
+      <h3>Saúde do PC</h3>
+      <p>Acompanhe a saúde do PC e o consumo de processador, memória e vídeo durante suas atividades.</p>
     </article>
     <article class="cartao" style="--cor:#4C1D95">
       <div class="cartao-produto">
-        <img src="img/peca-gpu.svg" alt="Placa de vídeo" data-inteiro loading="lazy">
+        <img src="img/peca-gpu.svg" alt="Placa de vídeo e Modo Jogo" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-velocidade.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
       <p class="cartao-linha">Jogos</p>
-      <h3>Modo Jogo &amp; FPS</h3>
-      <p>Prioriza o jogo, mede FPS real com o PresentMon da Intel e mostra o que limitou cada partida.</p>
+      <h3>Modo Jogo e FPS</h3>
+      <p>Priorize seus jogos, acompanhe o FPS real e descubra o que limitou cada partida.</p>
     </article>
     <article class="cartao" style="--cor:#0B5A6E">
       <div class="cartao-produto">
-        <img src="img/peca-ping.svg" alt="Sinal de ping" data-inteiro loading="lazy">
+        <img src="img/peca-ping.svg" alt="Sinal de rede e latência" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-dns.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
       <p class="cartao-linha">Rede</p>
-      <h3>Ping &amp; DNS</h3>
-      <p>Testa o servidor do jogo, compara 6 provedores de DNS e troca com backup do IPv4 e do IPv6.</p>
+      <h3>Ping e conexão</h3>
+      <p>Verifique o ping, identifique perdas de pacotes e compare servidores DNS.</p>
     </article>
     <article class="cartao" style="--cor:#0E2A5E">
       <div class="cartao-produto">
-        <img src="img/peca-ram.svg" alt="Memória RAM" data-inteiro loading="lazy">
+        <img src="img/peca-ram.svg" alt="Memória RAM e limpeza" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-limpar.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
-      <p class="cartao-linha">Otimizar</p>
-      <h3>Memória &amp; limpeza</h3>
-      <p>Libera RAM e cache, mostra quem mais consome e limpa temporários a partir de uma análise.</p>
+      <p class="cartao-linha">Otimização</p>
+      <h3>Memória e limpeza</h3>
+      <p>Libere memória e espaço removendo arquivos temporários do seu computador ou notebook.</p>
     </article>
     <article class="cartao" style="--cor:#155E75">
       <div class="cartao-produto">
-        <img src="img/peca-cpu.svg" alt="Processador" data-inteiro loading="lazy">
+        <img src="img/peca-cpu.svg" alt="Diagnóstico de hardware" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-escudo.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
       <p class="cartao-linha">Diagnóstico</p>
-      <h3>Meu PC por dentro</h3>
-      <p>Processador, vídeo, discos e cada pente de memória, com saúde, temperatura e estabilidade.</p>
+      <h3>Seu PC por dentro</h3>
+      <p>Consulte configurações, temperaturas e problemas de estabilidade do Windows.</p>
     </article>
     <article class="cartao" style="--cor:#5B2BD6">
       <div class="cartao-produto">
-        <img src="img/peca-escudo.svg" alt="Escudo" data-inteiro loading="lazy">
+        <img src="img/peca-escudo.svg" alt="Histórico e reversão de ajustes" data-inteiro loading="lazy">
         <img class="solto" src="img/peca-ram.svg" alt="" aria-hidden="true" loading="lazy">
       </div>
       <p class="cartao-linha">Histórico</p>
-      <h3>Desfazer qualquer coisa</h3>
-      <p>Linha do tempo de tudo que mudou, com Desfazer em cada item e ponto de restauração.</p>
+      <h3>Reverter ajustes</h3>
+      <p>Consulte o histórico de otimizações e reverta os ajustes que permitem desfazer alterações.</p>
     </article>
   </div>
 </section>
@@ -228,7 +252,7 @@
 </section>
 
 <!-- ============ CENA 5 — POR DENTRO: a lista acende enquanto o app fica em cena ============ -->
-<section class="destaque" id="destaque" data-presa data-telas="2.6" data-etapas="4">
+<section class="destaque" id="destaque">
   <div class="palco">
     <div class="destaque-miolo">
       <div class="destaque-texto">
@@ -309,6 +333,37 @@
   </div>
 </section>
 
+<!-- ============ AVALIAÇÕES — QUEM USA, CONTA (Etapa F6 — integrado ao contrato v2) ============ -->
+<section class="avaliacoes-home" id="avaliacoes" aria-labelledby="avaliacoes-home-titulo">
+  <div class="avaliacoes-home-miolo">
+    <div class="avaliacoes-home-topo">
+      <div>
+        <h2 class="titulo tinta" id="avaliacoes-home-titulo" data-letras>Quem usa, <em>conta.</em></h2>
+        <p class="mao mao-escura" data-revela="surgir" data-atraso="120">Veja o que as pessoas estão achando do Otimizador VencerDigital.</p>
+      </div>
+      <div class="avaliacoes-home-util">
+        <a href="/acompanhar/" data-preservar-exemplo>Acompanhar envio</a>
+        <a href="/minha-conta/" data-preservar-exemplo>Minha conta</a>
+      </div>
+    </div>
+
+    <div id="avaliacoes-home-palco" aria-live="polite">
+      <noscript>
+        <div class="fb-estado-box">
+          <h3>Avaliações do Otimizador</h3>
+          <p>Ative o JavaScript para consultar as avaliações publicadas, enviar sua avaliação ou acompanhar uma mensagem enviada à equipe.</p>
+        </div>
+      </noscript>
+    </div>
+
+    <div class="avaliacoes-home-acoes">
+      <a class="fb-btn fb-btn-primario" href="/avaliacoes/#avaliar" data-preservar-exemplo>Avaliar o Otimizador</a>
+      <a class="fb-btn fb-btn-secundario" href="/avaliacoes/" data-preservar-exemplo>Ver todas as avaliações</a>
+      <a class="fb-btn fb-btn-sutil" href="/avaliacoes/#enviar-feedback" data-preservar-exemplo>Enviar sugestão ou relatar problema</a>
+    </div>
+  </div>
+</section>
+
 <!-- ============ CENA 6 — FECHO: os três pilares juntos e UMA chamada ============ -->
 <section class="fecho" id="fecho">
   <p class="selo-fecho" data-revela="surgir">Grátis · Windows 10 e 11</p>
@@ -323,40 +378,124 @@
     <a class="botao botao-acento" href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
     <a class="botao botao-fio" href="https://discord.com/users/912123336870469662" target="_blank" rel="noopener">Falar no Discord</a>
   </div>
-  <div class="fecho-versao">
-    <p>Versão <b data-versao>2.2.8</b> · publicada em <span data-data>15/12/2026</span> · <span data-tamanho>77 MB</span> · SHA-256 <code data-sha title="e9fb72df606f37525c44e3e8f6d6d74fe25c2c8d4a25c0259d94d59add0fd2e4">e9fb72df606f…</code></p>
-    <p class="fecho-notas"><b>Novidades:</b> <span data-notas>Novo visual em Otimizar, Jogos, Rede, Histórico e Sobre. Filtros compactos, gráficos de uso no Modo Jogo, comparação de DNS e revisão mais clara das mudanças.</span></p>
+  <div class="fecho-versao" data-fecho-versao hidden>
+    <p><span data-meta-versao hidden>Versão <b data-versao></b></span><span data-meta-data hidden> · publicada em <span data-data></span></span><span data-meta-tamanho hidden> · <span data-tamanho></span></span><span data-meta-sha hidden> · SHA-256 <code data-sha></code></span></p>
+    <p class="fecho-notas" data-meta-notas hidden><b>Novidades:</b> <span data-notas></span></p>
   </div>
 </section>
 
 </main>
 
-<footer class="rodape" data-rola>
-  <div class="rodape-colunas">
-    <div>
-      <p class="marca"><img src="img/logo-vd.svg" alt="" style="width:28px;height:28px;margin-right:10px">VencerDigital</p>
-      <p>Deixa o PC que você já tem mais rápido. De graça, e sem mexer no que você não mandou.</p>
-    </div>
-    <div>
-      <h3>O app</h3>
-      <a href="./privacidade.html">Política de privacidade</a>
-      <a href="./termos.html">Termos de uso</a>
-      <a href="#linha">Recursos</a><a href="#monte">Otimização</a><a href="#destaque">Por dentro</a><a href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar rel="noopener">Baixar grátis</a>
-    </div>
-    <div>
-      <h3>Fale com a gente</h3>
-      <a href="https://www.vencerdigital.com.br" target="_blank" rel="noopener">vencerdigital.com.br</a>
-      <a href="https://instagram.com/vencerdigital.ia" target="_blank" rel="noopener">Instagram @vencerdigital.ia</a>
-      <a href="https://wa.me/5577991290375" target="_blank" rel="noopener">WhatsApp (77) 99129-0375</a>
-      <a href="https://discord.com/users/912123336870469662" target="_blank" rel="noopener">Discord</a>
-      <p class="aviso">Otimizador para Windows · .NET 10 + WPF · versão <span data-versao>2.2.8</span>. As telas são capturas reais do app, feitas num PC de teste.</p>
+<footer class="rodape" id="rodape">
+  <div class="rodape-miolo">
+    <div class="rodape-colunas">
+      <div class="rodape-identidade">
+        <div class="rodape-marca"><img src="img/vencer-digital-rodape.svg" alt="VencerDigital — Sistemas, Sites e Soluções com IA" width="2013" height="429" loading="lazy"></div>
+        <p class="rodape-desc">Mais desempenho para o seu computador ou notebook. Para trabalhar, jogar e transmitir ao vivo.</p>
+      </div>
+
+      <nav class="rodape-nav" aria-label="Links do Otimizador">
+        <h3>O Otimizador</h3>
+        <ul class="rodape-lista">
+          <li><a href="#linha">Recursos</a></li>
+          <li><a href="#galeria">Telas do aplicativo</a></li>
+          <li><a href="#monte">Otimização</a></li>
+          <li><a href="#destaque">Por dentro</a></li>
+          <li><a href="https://github.com/eduardocampusti/otimizador-vencerdigital/releases/latest" data-baixar target="_blank" rel="noopener noreferrer">Baixar grátis</a></li>
+          <li><a href="privacidade.html">Política de Privacidade</a></li>
+          <li><a href="termos.html">Termos de uso</a></li>
+        </ul>
+      </nav>
+
+      <div class="rodape-contatos">
+        <h3>Fale com a gente</h3>
+        <ul class="rodape-social">
+          <li>
+            <a class="contato-link contato-site" href="https://www.vencerdigital.com.br" target="_blank" rel="noopener noreferrer">
+              <span class="contato-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z"/></svg>
+              </span>
+              <span class="contato-texto">vencerdigital.com.br</span>
+            </a>
+          </li>
+          <li>
+            <a class="contato-link contato-instagram" href="https://instagram.com/vencerdigital.ia" target="_blank" rel="noopener noreferrer">
+              <span class="contato-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <defs>
+                    <linearGradient id="ig-marca-grad" x1="12%" y1="92%" x2="88%" y2="8%">
+                      <stop offset="0%" stop-color="#FDF497"/>
+                      <stop offset="22%" stop-color="#FD5949"/>
+                      <stop offset="60%" stop-color="#D6249F"/>
+                      <stop offset="100%" stop-color="#4F5BD5"/>
+                    </linearGradient>
+                  </defs>
+                  <g class="ig-base" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="5"/>
+                    <circle cx="12" cy="12" r="4.1"/>
+                    <circle cx="17.35" cy="6.65" r="1.05" fill="currentColor" stroke="none"/>
+                  </g>
+                  <g class="ig-grad" stroke="url(#ig-marca-grad)" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="5"/>
+                    <circle cx="12" cy="12" r="4.1"/>
+                    <circle cx="17.35" cy="6.65" r="1.15" fill="url(#ig-marca-grad)" stroke="none"/>
+                  </g>
+                </svg>
+              </span>
+              <span class="contato-texto">@vencerdigital.ia</span>
+            </a>
+          </li>
+          <li>
+            <a class="contato-link contato-whatsapp" href="https://wa.me/5577991290375" target="_blank" rel="noopener noreferrer">
+              <span class="contato-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.54 2 2.08 6.46 2.08 11.96c0 1.76.46 3.48 1.33 4.99L2 22l5.2-1.36a9.92 9.92 0 0 0 4.84 1.24h.01c5.5 0 9.95-4.46 9.95-9.96 0-2.66-1.04-5.16-2.92-7.04A9.88 9.88 0 0 0 12.04 2Zm0 18.18h-.01a8.23 8.23 0 0 1-4.2-1.15l-.3-.18-3.09.81.82-3.01-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.55 3.7-8.25 8.25-8.25 2.2 0 4.27.86 5.83 2.42a8.2 8.2 0 0 1 2.41 5.84c0 4.55-3.7 8.21-8.25 8.21Zm4.52-6.17c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.15.16-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.83-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.13.16 1.73 2.65 4.2 3.71.59.25 1.05.4 1.4.52.59.19 1.13.16 1.55.1.47-.07 1.46-.6 1.67-1.17.2-.58.2-1.08.14-1.18-.06-.1-.22-.16-.47-.29Z"/></svg>
+              </span>
+              <span class="contato-texto">(77) 99129-0375</span>
+            </a>
+          </li>
+          <li>
+            <a class="contato-link contato-discord" href="https://discord.com/users/912123336870469662" target="_blank" rel="noopener noreferrer">
+              <span class="contato-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.73 4.87A18.2 18.2 0 0 0 15.2 3.5c-.2.35-.42.82-.58 1.2a16.9 16.9 0 0 0-5.24 0c-.16-.38-.39-.85-.59-1.2a18.2 18.2 0 0 0-4.53 1.37C1.38 9.16.6 13.34.99 17.46a18.4 18.4 0 0 0 5.56 2.79c.45-.61.85-1.26 1.2-1.95-.66-.25-1.29-.55-1.89-.9.16-.12.31-.24.46-.36a13 13 0 0 0 11.36 0c.15.12.3.24.46.36-.6.35-1.23.65-1.89.9.35.69.75 1.34 1.2 1.95a18.3 18.3 0 0 0 5.56-2.79c.46-4.78-.78-8.92-3.28-12.59ZM8.3 14.93c-1.08 0-1.97-.99-1.97-2.2 0-1.22.87-2.21 1.97-2.21 1.1 0 1.99 1 1.97 2.21 0 1.21-.87 2.2-1.97 2.2Zm7.4 0c-1.08 0-1.97-.99-1.97-2.2 0-1.22.87-2.21 1.97-2.21 1.1 0 1.99 1 1.97 2.21 0 1.21-.87 2.2-1.97 2.2Z"/></svg>
+              </span>
+              <span class="contato-texto">Discord</span>
+            </a>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="rodape-palavra" aria-hidden="true">VENCER</div>
+
+  <div class="rodape-assinatura" id="rodape-assinatura">
+    <div class="rodape-assinatura-janela" aria-hidden="true">
+      <div class="rodape-assinatura-trilho">
+        <span class="rodape-assinatura-grupo"><span>OTIMIZADOR VENCER DIGITAL</span><i>✦</i><span>OTIMIZADOR VENCER DIGITAL</span><i>✦</i></span>
+        <span class="rodape-assinatura-grupo"><span>OTIMIZADOR VENCER DIGITAL</span><i>✦</i><span>OTIMIZADOR VENCER DIGITAL</span><i>✦</i></span>
+      </div>
+    </div>
+    <button class="rodape-assinatura-pausa" type="button" aria-label="Pausar assinatura animada" title="Pausar assinatura animada" aria-pressed="false" hidden></button>
+  </div>
+
+  <div class="rodape-barra">
+    <div class="rodape-barra-miolo">
+      <div class="rodape-legal">
+        <p class="rodape-copy">© <span data-ano>2026</span> VencerDigital. Todos os direitos reservados.</p>
+        <p class="rodape-nota">As telas são capturas reais do aplicativo feitas em ambiente de teste.</p>
+      </div>
+      <div class="rodape-barra-dir">
+        <p class="rodape-tec">Windows 10 e 11 · .NET 10 · WPF<span data-meta-versao hidden> · Versão <b data-versao></b></span></p>
+        <button class="voltar-topo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
 </footer>
 
 <div class="recado" id="recado" role="status" aria-live="polite"></div>
 
 <script src="app.js" defer></script>
+<script src="js/feedback-api.js" defer></script>
+<script src="js/avaliacoes-home.js" defer></script>
 </body>
 </html>

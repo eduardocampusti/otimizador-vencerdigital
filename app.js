@@ -26,7 +26,14 @@
 
   /* ---------- 1. abertura e menu ---------- */
   let abriu = false;
-  const abrir = () => { if (!abriu) { abriu = true; raiz.classList.add("pronto"); } };
+  const abrir = () => {
+    if (!abriu) {
+      abriu = true;
+      raiz.classList.add("pronto");
+      if (reduzido || scrollY > 20) raiz.classList.add("aberto");
+      else setTimeout(() => raiz.classList.add("aberto"), 1350);
+    }
+  };
   if (reduzido) abrir();
   else {
     const primeiro = $(".viajante .produto.ativo");
@@ -46,10 +53,37 @@
   }
 
   const menu = $(".menu");
+  const linksMenu = $$(".menu-links a");
   if (menu) {
-    const aoRolarMenu = () => menu.classList.toggle("rolou", scrollY > 40);
-    addEventListener("scroll", aoRolarMenu, { passive: true });
-    aoRolarMenu();
+    const secoesMenu = linksMenu
+      .map((a) => ({ a, el: $(a.getAttribute("href")) }))
+      .filter((s) => s.el);
+    // A ordem visual dos links é diferente da ordem das seções na página.
+    let pendente = false, anterior;
+    const atualizarMenu = () => {
+      pendente = false;
+      const leitura = innerHeight * .32;
+      const atual = secoesMenu.find(({ el }) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= leitura && r.bottom > leitura;
+      })?.a;
+      menu.classList.toggle("rolou", scrollY > 40);
+      if (atual === anterior) return;
+      anterior = atual;
+      for (const a of linksMenu) {
+        a.classList.toggle("ativo", a === atual);
+        if (a === atual) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const agendarMenu = () => {
+      if (!pendente) requestAnimationFrame(atualizarMenu);
+      pendente = true;
+    };
+    for (const evento of ["scroll", "resize", "load", "pageshow", "hashchange"])
+      addEventListener(evento, agendarMenu, { passive: true });
+    if ("ResizeObserver" in window) new ResizeObserver(agendarMenu).observe(document.body);
+    agendarMenu();
   }
 
   /* ---------- 2. revelações e títulos letra por letra ---------- */
@@ -93,7 +127,7 @@
     alvosRevela.forEach((el) => obs.observe(el));
   }
 
-  /* ---------- 3. a palavra gigante cabe na largura ---------- */
+  /* ---------- 3. a palavra gigante cabe na largura e respeita a altura disponível ---------- */
   const palavra = $(".palavra");
   const palavraTxt = $(".palavra-txt");
   function ajustarPalavra() {
@@ -101,8 +135,11 @@
     palavra.style.fontSize = "100px";
     const largura = palavraTxt.offsetWidth;
     if (!largura) return;
-    const alvo = innerWidth * (innerWidth <= 760 ? 0.95 : 0.9);
-    palavra.style.fontSize = Math.min(360, (100 * alvo) / largura).toFixed(1) + "px";
+    const fatorLargura = innerWidth <= 760 ? 0.88 : innerWidth <= 1119 ? 0.80 : 0.765;
+    const porLargura = (100 * innerWidth * fatorLargura) / largura;
+    const porAltura = innerWidth <= 760 ? 110 : innerWidth <= 1119 ? innerHeight * 0.165 : innerHeight * 0.215;
+    const maxPx = innerWidth <= 760 ? 78 : 304;
+    palavra.style.fontSize = Math.max(36, Math.min(maxPx, porLargura, porAltura)).toFixed(1) + "px";
   }
   ajustarPalavra();
   if (document.fonts?.ready) document.fonts.ready.then(ajustarPalavra);
@@ -110,49 +147,230 @@
 
   /* ---------- 4. trocador de pilar ---------- */
   const topo = $("#topo");
+  const vaga = $("#vaga");
+  const topoTexto = $(".topo-texto");
+  const topoLado = $(".topo-lado");
   const botoesVariante = $$(".trocador button");
-  let automatico = null;
+  const INTERVALO_AUTO = 4600;
+  const ATRASO_INICIAL = 2600;
+  const movimento = matchMedia("(prefers-reduced-motion: no-preference)");
+  const apontadorFino = matchMedia("(any-pointer: fine) and (any-hover: hover)");
+  const podeApontar = e => apontadorFino.matches && e.pointerType === "mouse";
+  const pausasAtivas = new Set();
+  let autoTimer = null;
+  let selecaoManual = false;
+  const saidas = new WeakMap();
+  let aoTrocarVariante = null;
+  let sincronizarPausaRodape = null;
 
   function trocarVariante(v) {
     if (!topo || topo.dataset.variante === v) return;
-    const anterior = topo.dataset.variante;
-    $$(`.viajante .produto[data-v="${anterior}"]`).forEach((el) => {
-      el.classList.add("saindo");
-      setTimeout(() => el.classList.remove("saindo"), 760);
+    // Uma volta rápida ao pilar em saída não pode apagar a janela em trânsito.
+    $$(".viajante .produto").forEach((el) => {
+      if (el.dataset.v === v) {
+        clearTimeout(saidas.get(el));
+        el.classList.remove("saindo");
+      } else if (el.classList.contains("ativo")) {
+        el.classList.add("saindo");
+        saidas.set(el, setTimeout(() => el.classList.remove("saindo"), 760));
+      }
     });
     topo.dataset.variante = v;
     $$("[data-v]").forEach((el) => { if (!el.matches(".trocador button")) el.classList.toggle("ativo", el.dataset.v === v); });
-    botoesVariante.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    botoesVariante.forEach((b) => {
+      const ativo = b.dataset.v === v;
+      b.setAttribute("aria-pressed", String(ativo));
+      if (b.dataset.acentoPilar) b.style.setProperty("--pilar-borda", b.dataset.acentoPilar);
+    });
     const botao = botoesVariante.find((b) => b.dataset.v === v);
     if (botao?.dataset.cor) raiz.style.setProperty("--mundo", botao.dataset.cor);
     if (botao?.dataset.corLuz) raiz.style.setProperty("--mundo-luz", botao.dataset.corLuz);
     resumoMonte();
+    aoTrocarVariante?.();
   }
-  const pararAutomatico = () => { clearInterval(automatico); automatico = null; };
-  botoesVariante.forEach((b) => b.addEventListener("click", () => { pararAutomatico(); trocarVariante(b.dataset.v); }));
-  if (!reduzido && botoesVariante.length > 1) {
-    setTimeout(() => {
-      automatico = setInterval(() => {
-        if (scrollY > 60 || document.hidden) return;
+  botoesVariante.forEach((b) => {
+    if (b.dataset.acentoPilar) b.style.setProperty("--pilar-borda", b.dataset.acentoPilar);
+  });
+  const pararAutomatico = () => {
+    if (autoTimer !== null) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  };
+  const agendarAutomatico = (atraso = INTERVALO_AUTO) => {
+    pararAutomatico();
+    if (!movimento.matches || selecaoManual || pausasAtivas.size > 0 || botoesVariante.length < 2) return;
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      if (!movimento.matches || selecaoManual || pausasAtivas.size > 0) return;
+      if (scrollY <= 60 && !document.hidden) {
         const ordem = botoesVariante.map((b) => b.dataset.v);
         trocarVariante(ordem[(ordem.indexOf(topo.dataset.variante) + 1) % ordem.length]);
-      }, 4200);
-    }, 2400);
+      }
+      agendarAutomatico(INTERVALO_AUTO);
+    }, atraso);
+  };
+  const pausarArea = (id) => {
+    pausasAtivas.add(id);
+    pararAutomatico();
+  };
+  const retomarArea = (id) => {
+    if (!pausasAtivas.delete(id)) return;
+    if (pausasAtivas.size === 0 && !selecaoManual) agendarAutomatico(INTERVALO_AUTO);
+  };
+  const vincularPausa = (el, id, observarFoco = true) => {
+    if (!el) return;
+    const hover = id + ":hover";
+    const entrar = e => {
+      if (podeApontar(e) && !pausasAtivas.has(hover)) pausarArea(hover);
+    };
+    el.addEventListener("pointerenter", entrar);
+    // O mouse pode voltar dentro da mesma área após um toque.
+    el.addEventListener("pointermove", entrar, { passive: true });
+    el.addEventListener("pointerleave", e => {
+      if (e.pointerType === "mouse") retomarArea(hover);
+    });
+    if (observarFoco) {
+      el.addEventListener("focusin", () => pausarArea(id + ":focus"));
+      el.addEventListener("focusout", (e) => { if (!el.contains(e.relatedTarget)) retomarArea(id + ":focus"); });
+    }
+  };
+  vincularPausa(vaga, "janela", false);
+  vincularPausa(topoLado, "miniaturas", true);
+  vincularPausa(topoTexto, "textos", true);
+
+  // A pausa manual é independente de foco, hover e escolha de pilar.
+  const pausa = $(".pausa-topo");
+  if (pausa && !reduzido) {
+    const exibirPausa = () => { pausa.hidden = !movimento.matches; };
+    exibirPausa();
+    movimento.addEventListener("change", exibirPausa);
+    pausa.addEventListener("click", () => {
+      const pausado = topo.classList.toggle("pausado");
+      if (pausado) pausarArea("manual");
+      else retomarArea("manual");
+      pausa.title = pausado ? "Retomar animações automáticas" : "Pausar animações automáticas";
+      pausa.setAttribute("aria-label", pausa.title);
+      sincronizarPausaRodape?.(pausado);
+    });
   }
 
-  /* ---------- 5. cartões: o ícone salta quando o cartão aparece ---------- */
+  botoesVariante.forEach((b, idx) => {
+    b.addEventListener("click", () => {
+      selecaoManual = true;
+      pararAutomatico();
+      trocarVariante(b.dataset.v);
+    });
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const prox = botoesVariante[(idx + (e.key === "ArrowRight" ? 1 : -1) + botoesVariante.length) % botoesVariante.length];
+        if (!prox) return;
+        selecaoManual = true;
+        pararAutomatico();
+        prox.focus();
+        trocarVariante(prox.dataset.v);
+      }
+    });
+  });
+  agendarAutomatico(ATRASO_INICIAL + INTERVALO_AUTO);
+
+  /* ---------- 5. cartões (#linha): entrada coordenada + interação independente por card (Etapa 3) ---------- */
+  const gradeCartoes = $(".cartoes");
   const cartoes = $$(".cartao");
-  if (reduzido || !("IntersectionObserver" in window)) cartoes.forEach((c) => c.classList.add("chegou"));
-  else {
-    const obsCartao = new IntersectionObserver((entradas) => {
-      entradas.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const atraso = (cartoes.indexOf(e.target) % 4) * 110;
-        setTimeout(() => e.target.classList.add("chegou"), atraso);
-        obsCartao.unobserve(e.target);
+  cartoes.forEach((c, idx) => { c.style.setProperty("--cartao-atraso", (idx * 65) + "ms"); });
+  if (reduzido || !("IntersectionObserver" in window)) {
+    cartoes.forEach((c) => c.classList.add("chegou", "pronto-card"));
+  } else if (gradeCartoes && cartoes.length) {
+    let revelouCartoes = false;
+    const revelarCartoes = () => {
+      if (revelouCartoes) return;
+      revelouCartoes = true;
+      cartoes.forEach((c, idx) => {
+        c.classList.add("chegou");
+        setTimeout(() => c.classList.add("pronto-card"), 520 + idx * 65);
       });
-    }, { threshold: 0.35 });
-    cartoes.forEach((c) => obsCartao.observe(c));
+    };
+    const obsCartoes = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting)) {
+        revelarCartoes();
+        obsCartoes.disconnect();
+      }
+    }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
+    obsCartoes.observe(gradeCartoes);
+  }
+
+  // Interação sutil, independente e sob demanda em cada card (somente ponteiro fino/mouse; zero leitura de layout no pointermove)
+  if (gradeCartoes && cartoes.length && !reduzido) {
+    let cardAtivo = null;
+    let cardRect = null;
+    let cardRaf = 0;
+    let cardAlvo = null;
+
+    const limparCard = (card) => {
+      if (!card) return;
+      card.classList.remove("em-hover");
+      card.style.setProperty("--c-lift", "0px");
+      card.style.setProperty("--c-rx", "0deg");
+      card.style.setProperty("--c-ry", "0deg");
+      card.style.setProperty("--c-luz", "0");
+      card.style.setProperty("--ic-x", "0px");
+      card.style.setProperty("--ic-y", "0px");
+    };
+
+    const aplicarQuadroCard = () => {
+      cardRaf = 0;
+      if (!cardAtivo || !cardAlvo) return;
+      const { nx, ny, px, py } = cardAlvo;
+      cardAtivo.style.setProperty("--cx", px.toFixed(1) + "%");
+      cardAtivo.style.setProperty("--cy", py.toFixed(1) + "%");
+      cardAtivo.style.setProperty("--c-luz", "1");
+      cardAtivo.style.setProperty("--c-lift", "-5px");
+      cardAtivo.style.setProperty("--c-rx", (-ny * 1.15).toFixed(3) + "deg");
+      cardAtivo.style.setProperty("--c-ry", (nx * 1.15).toFixed(3) + "deg");
+      cardAtivo.style.setProperty("--ic-x", (nx * 3.5).toFixed(2) + "px");
+      cardAtivo.style.setProperty("--ic-y", (-6 + ny * 2).toFixed(2) + "px");
+      cardAlvo = null;
+    };
+
+    const soltarCard = () => {
+      if (cardRaf) { cancelAnimationFrame(cardRaf); cardRaf = 0; }
+      cardAlvo = null;
+      if (cardAtivo) {
+        limparCard(cardAtivo);
+        cardAtivo = null;
+        cardRect = null;
+      }
+    };
+
+    cartoes.forEach((card) => {
+      card.addEventListener("pointerenter", (e) => {
+        if (!podeApontar(e) || !movimento.matches || document.hidden) return;
+        if (cardAtivo && cardAtivo !== card) limparCard(cardAtivo);
+        cardAtivo = card;
+        cardRect = card.getBoundingClientRect();
+        card.classList.add("em-hover");
+        card.style.setProperty("--c-lift", "-5px");
+        card.style.setProperty("--c-luz", "1");
+        card.style.setProperty("--ic-y", "-6px");
+      });
+      card.addEventListener("pointermove", (e) => {
+        if (!podeApontar(e) || !movimento.matches || cardAtivo !== card || !cardRect) return;
+        const px = limitar(((e.clientX - cardRect.left) / (cardRect.width || 1)) * 100, 0, 100);
+        const py = limitar(((e.clientY - cardRect.top) / (cardRect.height || 1)) * 100, 0, 100);
+        const nx = limitar((px / 50) - 1, -1, 1);
+        const ny = limitar((py / 50) - 1, -1, 1);
+        cardAlvo = { nx, ny, px, py };
+        if (!cardRaf) cardRaf = requestAnimationFrame(aplicarQuadroCard);
+      }, { passive: true });
+      card.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse" && cardAtivo === card) soltarCard();
+      });
+    });
+    addEventListener("scroll", soltarCard, { passive: true });
+    addEventListener("blur", soltarCard);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) soltarCard(); });
+    addEventListener("pointerdown", (e) => { if (!podeApontar(e)) soltarCard(); }, { passive: true, capture: true });
   }
 
   /* ---------- 6. monte sua otimização ---------- */
@@ -161,7 +379,7 @@
   const monteTexto = $("#monte-texto");
   const montados = [];
   const LIMITE = 8;
-  const base = () => botoesVariante.find((b) => b.getAttribute("aria-pressed") === "true")?.querySelector("span")?.textContent.trim()
+  const base = () => botoesVariante.find((b) => b.getAttribute("aria-pressed") === "true")?.querySelector(".trocador-nome")?.textContent.trim()
     || monteTexto?.dataset.base || "";
   function resumoMonte() {
     if (!monteTexto) return;
@@ -205,57 +423,96 @@
     });
   }
 
-  /* ---------- 7. cena presa: a lista acende e a tela gira ---------- */
-  if (!reduzido) {
-    $$("[data-presa]").forEach((secao) => {
-      const etapas = parseInt(secao.dataset.etapas || "0", 10);
-      const itens = $$(".acende li", secao);
-      secao.style.setProperty("--telas", secao.dataset.telas || "2.6");
-      secao.setAttribute("data-etapa", "0");
-      const atualizar = () => {
-        const r = secao.getBoundingClientRect();
-        const percurso = secao.offsetHeight - innerHeight;
-        const prog = percurso > 0 ? limitar(-r.top / percurso, 0, 1) : 1;
-        secao.style.setProperty("--progresso", prog.toFixed(4));
-        const etapa = etapas ? limitar(Math.floor(prog * etapas + 0.35), 0, etapas) : 0;
-        if (secao.dataset.etapa !== String(etapa)) {
-          secao.dataset.etapa = String(etapa);
-          itens.forEach((li, i) => li.classList.toggle("acesa", i < etapa));
-        }
-      };
-      addEventListener("scroll", () => requestAnimationFrame(atualizar), { passive: true });
-      addEventListener("resize", atualizar);
-      atualizar();
-    });
-  }
-
-  /* ---------- 9. download sempre na versão mais nova ----------
-   * Duas fontes, vale a mais nova:
-   *   - versao.json, ao lado do site: o script de lançamento do app atualiza este arquivo
-   *     a cada versão publicada (e o push dispara o deploy automático na Hostinger);
+  /* ---------- 9. download sempre na versão mais nova (preservado da publicação) ----------
+   * Duas fontes, vale a mais nova (sem misturar campos entre lançamentos diferentes):
+   *   - versao.json, ao lado do site (atualizado no deploy na Hostinger);
    *   - o último Release do GitHub, lido ao vivo (cobre o caso de o versao.json atrasar).
-   * Sem JavaScript, o botão já leva à página do último Release, que é sempre a versão atual. */
+   * Sem JavaScript ou sem fonte confiável, o botão já leva à página do último Release
+   * e metadados não confirmados ficam ocultos para nunca exibir hash/versão divergentes. */
   const REPO = "eduardocampusti/otimizador-vencerdigital";
+  const URL_RELEASES_BASE = `https://github.com/${REPO}/releases/`;
   const INSTALADOR = /^Instalar-Otimizador-VencerDigital-(\d+\.\d+\.\d+)\.exe$/;
+  const SHA256_RE = /^[a-f0-9]{64}$/i;
   const maisNova = (a, b) => {
     const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
     for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
     return false;
   };
+  const normalizarVersao = (v) => {
+    if (!v || typeof v !== "object") return null;
+    const versao = typeof v.versao === "string" ? v.versao.trim() : "";
+    const url = typeof v.url === "string" ? v.url.trim() : "";
+    if (!/^\d+\.\d+\.\d+$/.test(versao) || !url.startsWith(URL_RELEASES_BASE)) return null;
+    const nomeUrl = url.split("/").pop()?.split("?")[0] || "";
+    const matchNome = nomeUrl.match(INSTALADOR);
+    if (matchNome && matchNome[1] !== versao) return null;
+    const tamanhoNum = Number(v.tamanho);
+    const tamanho = Number.isFinite(tamanhoNum) && tamanhoNum > 0 ? tamanhoNum : null;
+    const dataMs = typeof v.data === "string" && v.data.trim() ? Date.parse(v.data) : NaN;
+    const data = Number.isFinite(dataMs) ? new Date(dataMs).toLocaleDateString("pt-BR") : "";
+    const shaBruto = typeof v.sha256 === "string" ? v.sha256.trim().replace(/^sha256:/i, "") : "";
+    const sha256 = SHA256_RE.test(shaBruto) ? shaBruto.toLowerCase() : "";
+    const notas = typeof v.notas === "string" ? v.notas.trim() : "";
+    return { versao, url, tamanho, data, sha256, notas };
+  };
+  const definirVisibilidade = (sel, visivel) => {
+    $$(sel).forEach((el) => { el.hidden = !visivel; });
+  };
   let versaoAtual = null;
-  function aplicarVersao(v) {
-    if (!v || !/^\d+\.\d+\.\d+$/.test(v.versao || "") || !/^https:\/\/github\.com\//.test(v.url || "")) return;
-    if (versaoAtual && !maisNova(v.versao, versaoAtual.versao)) return;
-    versaoAtual = v;
+  function renderizarVersao(v) {
     $$("[data-baixar]").forEach((a) => { a.href = v.url; });
     $$("[data-versao]").forEach((el) => { el.textContent = v.versao; });
-    if (v.tamanho) $$("[data-tamanho]").forEach((el) => { el.textContent = Math.round(v.tamanho / 1e6) + " MB"; });
-    if (v.data) $$("[data-data]").forEach((el) => { el.textContent = new Date(v.data).toLocaleDateString("pt-BR"); });
-    if (v.sha256) $$("[data-sha]").forEach((el) => { el.textContent = v.sha256.toLowerCase().slice(0, 12) + "…"; el.title = v.sha256.toLowerCase(); });
-    if (v.notas) $$("[data-notas]").forEach((el) => { el.textContent = v.notas; });
+    definirVisibilidade("[data-meta-versao]", true);
+
+    const textoTamanho = v.tamanho ? Math.round(v.tamanho / 1e6) + " MB" : "";
+    $$("[data-tamanho]").forEach((el) => { el.textContent = textoTamanho; });
+    definirVisibilidade("[data-meta-tamanho]", Boolean(textoTamanho));
+
+    $$("[data-data]").forEach((el) => { el.textContent = v.data; });
+    definirVisibilidade("[data-meta-data]", Boolean(v.data));
+
+    $$("[data-sha]").forEach((el) => {
+      if (v.sha256) {
+        el.textContent = v.sha256.slice(0, 12) + "…";
+        el.title = v.sha256;
+      } else {
+        el.textContent = "";
+        el.removeAttribute("title");
+      }
+    });
+    definirVisibilidade("[data-meta-sha]", Boolean(v.sha256));
+
+    $$("[data-notas]").forEach((el) => { el.textContent = v.notas; });
+    definirVisibilidade("[data-meta-notas]", Boolean(v.notas));
+
+    definirVisibilidade("[data-fecho-versao]", true);
   }
-  fetch("versao.json", { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : null)).then(aplicarVersao).catch(() => {});
+  function aplicarVersao(bruto) {
+    const v = normalizarVersao(bruto);
+    if (!v) return;
+    if (versaoAtual) {
+      if (maisNova(versaoAtual.versao, v.versao)) return;
+      if (v.versao === versaoAtual.versao) {
+        if (v.url !== versaoAtual.url) return;
+        versaoAtual = {
+          versao: versaoAtual.versao,
+          url: versaoAtual.url,
+          tamanho: versaoAtual.tamanho ?? v.tamanho,
+          data: versaoAtual.data || v.data,
+          sha256: versaoAtual.sha256 || v.sha256,
+          notas: versaoAtual.notas || v.notas,
+        };
+        renderizarVersao(versaoAtual);
+        return;
+      }
+    }
+    versaoAtual = v;
+    renderizarVersao(versaoAtual);
+  }
+  if (location.protocol !== "file:") {
+    fetch("versao.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null)).then(aplicarVersao).catch(() => {});
+  }
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
     .then((r) => (r.ok ? r.json() : null))
     .then((rel) => {
@@ -272,6 +529,167 @@
     })
     .catch(() => {});
 
+  /* ---------- 10. rodapé institucional: ano dinâmico, voltar ao topo e assinatura animada contínua (Etapa 3.1) ---------- */
+  $$("[data-ano]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+  $(".voltar-topo")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: !movimento.matches ? "auto" : "smooth" });
+  });
+
+  const rodapeEl = $("#rodape");
+  const assinaturaBox = $("#rodape-assinatura");
+  const assinaturaJanela = assinaturaBox && $(".rodape-assinatura-janela", assinaturaBox);
+  const assinaturaTrilho = assinaturaJanela && $(".rodape-assinatura-trilho", assinaturaJanela);
+  const assinaturaGrupo = assinaturaTrilho && $(".rodape-assinatura-grupo", assinaturaTrilho);
+  const assinaturaPausaBtn = assinaturaBox && $(".rodape-assinatura-pausa", assinaturaBox);
+
+  if (rodapeEl && assinaturaBox && assinaturaJanela && assinaturaTrilho && assinaturaGrupo && !reduzido && typeof assinaturaTrilho.animate === "function") {
+    const VELOCIDADE_ASS_PX_S = 42; // 35-50 px/s (lento, contemplativo e constante)
+    let animAss = null;
+    let visivelRodape = false;
+    let pausadoAssManual = false;
+    let hoverAss = false;
+    let rateAtual = 1;
+    let rateAlvo = 1;
+    let rateRaf = 0;
+    let rateUltimo = 0;
+    let assRect = null;
+
+    const atualizarBotaoPausaAss = () => {
+      if (!assinaturaPausaBtn) return;
+      assinaturaPausaBtn.hidden = !movimento.matches;
+      assinaturaPausaBtn.setAttribute("aria-pressed", String(pausadoAssManual));
+      assinaturaPausaBtn.title = pausadoAssManual ? "Retomar assinatura animada" : "Pausar assinatura animada";
+      assinaturaPausaBtn.setAttribute("aria-label", assinaturaPausaBtn.title);
+    };
+
+    const criarOuAtualizarAnimAss = () => {
+      const larguraGrupo = assinaturaGrupo.getBoundingClientRect().width;
+      if (!larguraGrupo) return;
+      const duracaoMs = Math.max(12000, Math.round((larguraGrupo / VELOCIDADE_ASS_PX_S) * 1000));
+      let fracao = 0;
+      if (animAss) {
+        const timing = animAss.effect?.getComputedTiming?.();
+        fracao = Number.isFinite(timing?.progress) ? timing.progress : 0;
+        animAss.cancel();
+      }
+      animAss = assinaturaTrilho.animate(
+        [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(-50%, 0, 0)" }],
+        { duration: duracaoMs, iterations: Infinity, easing: "linear" }
+      );
+      animAss.currentTime = fracao * duracaoMs;
+      animAss.playbackRate = Math.max(0.02, rateAtual);
+      if (!visivelRodape || document.hidden || !movimento.matches || pausadoAssManual || rateAtual === 0) {
+        animAss.pause();
+      }
+    };
+
+    const passoRate = (agora) => {
+      rateRaf = 0;
+      if (!animAss) return;
+      const dt = Math.min(48, Math.max(1, agora - rateUltimo));
+      rateUltimo = agora;
+      const dur = rateAlvo === 0 ? 320 : 360;
+      const delta = dt / dur;
+      if (rateAlvo < rateAtual) rateAtual = Math.max(rateAlvo, rateAtual - delta);
+      else rateAtual = Math.min(rateAlvo, rateAtual + delta);
+
+      if (rateAtual <= 0.004 && rateAlvo === 0) {
+        rateAtual = 0;
+        animAss.pause();
+        return;
+      }
+      animAss.playbackRate = Math.max(0.02, rateAtual);
+      if (animAss.playState === "paused" && visivelRodape && !document.hidden && movimento.matches && !pausadoAssManual) {
+        animAss.play();
+      }
+      if (Math.abs(rateAtual - rateAlvo) > 0.004) {
+        rateRaf = requestAnimationFrame(passoRate);
+      } else {
+        rateAtual = rateAlvo;
+        animAss.playbackRate = Math.max(0.02, rateAtual);
+      }
+    };
+
+    const ajustarVelocidadeAss = () => {
+      const podeAnimar = visivelRodape && !document.hidden && movimento.matches;
+      const deveRodar = podeAnimar && !pausadoAssManual && !hoverAss;
+      rateAlvo = deveRodar ? 1 : 0;
+      if (!animAss) return;
+      if (!podeAnimar) {
+        if (rateRaf) { cancelAnimationFrame(rateRaf); rateRaf = 0; }
+        rateAtual = (!pausadoAssManual && !hoverAss) ? 1 : 0;
+        animAss.pause();
+        return;
+      }
+      if (!rateRaf && Math.abs(rateAtual - rateAlvo) > 0.004) {
+        rateUltimo = performance.now();
+        rateRaf = requestAnimationFrame(passoRate);
+      } else if (deveRodar && animAss.playState === "paused") {
+        rateAtual = 1;
+        animAss.playbackRate = 1;
+        animAss.play();
+      } else if (!deveRodar && rateAtual === 0 && animAss.playState !== "paused") {
+        animAss.pause();
+      }
+    };
+
+    assinaturaPausaBtn?.addEventListener("click", () => {
+      pausadoAssManual = !pausadoAssManual;
+      atualizarBotaoPausaAss();
+      ajustarVelocidadeAss();
+    });
+
+    sincronizarPausaRodape = (pausado) => {
+      pausadoAssManual = Boolean(pausado);
+      atualizarBotaoPausaAss();
+      ajustarVelocidadeAss();
+    };
+
+    assinaturaJanela.addEventListener("pointerenter", (e) => {
+      if (!podeApontar(e) || !movimento.matches) return;
+      hoverAss = true;
+      assRect = assinaturaBox.getBoundingClientRect();
+      assinaturaBox.classList.add("em-hover");
+      assinaturaBox.style.setProperty("--ass-hover", "1");
+      const px = limitar(((e.clientX - assRect.left) / (assRect.width || 1)) * 100, 0, 100);
+      assinaturaBox.style.setProperty("--ass-x", px.toFixed(1) + "%");
+      ajustarVelocidadeAss();
+    });
+    assinaturaJanela.addEventListener("pointermove", (e) => {
+      if (!hoverAss || !assRect || !podeApontar(e)) return;
+      const px = limitar(((e.clientX - assRect.left) / (assRect.width || 1)) * 100, 0, 100);
+      assinaturaBox.style.setProperty("--ass-x", px.toFixed(1) + "%");
+    }, { passive: true });
+    assinaturaJanela.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      hoverAss = false;
+      assRect = null;
+      assinaturaBox.classList.remove("em-hover");
+      assinaturaBox.style.setProperty("--ass-hover", "0");
+      ajustarVelocidadeAss();
+    });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entradas) => {
+        visivelRodape = entradas.some((e) => e.isIntersecting);
+        if (visivelRodape && !animAss) criarOuAtualizarAnimAss();
+        ajustarVelocidadeAss();
+      }, { threshold: 0.02 }).observe(rodapeEl);
+    } else {
+      visivelRodape = true;
+    }
+
+    atualizarBotaoPausaAss();
+    criarOuAtualizarAnimAss();
+    if (document.fonts?.ready) document.fonts.ready.then(criarOuAtualizarAnimAss);
+    addEventListener("resize", criarOuAtualizarAnimAss);
+    document.addEventListener("visibilitychange", ajustarVelocidadeAss);
+    movimento.addEventListener("change", () => {
+      atualizarBotaoPausaAss();
+      ajustarVelocidadeAss();
+    });
+  }
+
   /* ---------- 8. rolagem dinâmica ---------- */
   if (reduzido) return;
 
@@ -280,62 +698,1152 @@
 
   const alvosRola = $$("[data-rola]");
   const barra = $(".progresso i");
-  const linhasFaixa = $$(".faixa-linha").map((el) => ({ el, trilho: $(".faixa-trilho", el), dir: parseFloat(el.dataset.dir || "1"), w: 0, off: 0 }));
+  const faixa = $(".faixa");
+  const linhasFaixa = $$(".faixa-linha").map((el) => ({ el, trilho: $(".faixa-trilho", el), dir: Number(el.dataset.dir), w: 0 }));
+  let topoFaixa = 0, fimFaixa = 0;
   let medidas = [];
   let alturaTopo = innerHeight;
   let alturaDoc = document.documentElement.scrollHeight;
+  let vagaCaixa = null;
+
+  const mqDesktopTopo = matchMedia("(min-width: 1120px)");
+  const pular = $(".pular-demo");
+  pular?.addEventListener("click", () => {
+    // Preservar a âncora, o foco e o histórico nativos, sem percorrer as cenas.
+    raiz.classList.add("salto-direto");
+    requestAnimationFrame(() => raiz.classList.remove("salto-direto"));
+  });
+
+  // Por dentro fica em fluxo se a composição inteira não couber sob o menu.
+  const destaque = $("#destaque");
+  const miolo = $(".destaque-miolo");
+  const argumentos = $$(".acende li");
+  let presa = null;
+  function medirDestaque() {
+    if (!destaque || !miolo) return;
+    const cabe = movimento.matches && mqDesktopTopo.matches && innerHeight > 770 &&
+      miolo.getBoundingClientRect().height <= innerHeight;
+    destaque.classList.toggle("presa", cabe);
+    if (!cabe) {
+      presa = null;
+      destaque.style.removeProperty("--progresso");
+      argumentos.forEach(li => li.classList.remove("acesa"));
+      return;
+    }
+    const r = destaque.getBoundingClientRect();
+    presa = { topo: r.top + scrollY, curso: r.height - innerHeight, ultimo: -1 };
+  }
+  function atualizarDestaque(y) {
+    if (!presa || presa.curso <= 0) return;
+    const p = limitar((y - presa.topo) / presa.curso, 0, 1);
+    if (p === presa.ultimo) return;
+    presa.ultimo = p;
+    destaque.style.setProperty("--progresso", p.toFixed(4));
+    const etapa = Math.floor(p * argumentos.length);
+    argumentos.forEach((li, i) => li.classList.toggle("acesa", i <= etapa));
+  }
+  const gruposLaterais = [topoTexto, topoLado].filter(Boolean);
+  let lateraisInertes = false;
+  const LIMITE_OCULTAR_LATERAL = 0.08;
+  const LIMITE_MOSTRAR_LATERAL = 0.14;
+  function definirLateraisInertes(inativo) {
+    if (lateraisInertes === inativo) return;
+    lateraisInertes = inativo;
+    const focoAtual = document.activeElement;
+    for (const el of gruposLaterais) {
+      if (inativo && focoAtual && el.contains(focoAtual) && typeof focoAtual.blur === "function") {
+        focoAtual.blur();
+      }
+      el.inert = inativo;
+      el.classList.toggle("oculto-interacao", inativo);
+    }
+    if (inativo) {
+      retomarArea("textos:focus");
+      retomarArea("textos:hover");
+      retomarArea("miniaturas:focus");
+      retomarArea("miniaturas:hover");
+    }
+  }
+
+  // O sticky mantém a origem durante o percurso. No fim, seu próprio
+  // limite inferior solta a janela, já alinhada com a caixa da parada.
+  const passagem = $(".passagem");
+  const viajante = $("#viajante");
+  const parada = $("#parada-1");
+  const apresenta = $("#apresenta");
+  const podeViajar = passagem && vaga && viajante && parada && apresenta &&
+    $(".trilho-janela", vaga) && CSS.supports("position", "sticky");
+  const suave = (t) => {
+    const p = limitar(t, 0, 1);
+    return p * p * (3 - 2 * p);
+  };
+  let viagem = null;
+
+  // A cena é local. Nunca aciona o trocador de pilar nem o plano de otimização.
+  // Transições entre telas são acionadas por limiares de progresso com histerese
+  // e executadas com duração curta no mesmo loop de rAF, garantindo que nenhuma
+  // captura ou a gaveta de Diagnóstico permaneça misturada ou semiaberta em repouso.
+  const moldura = viajante && $(".moldura", viajante);
+  const fundo = $(".fundo-cenas");
+  const legenda = $(".legenda-cena");
+  const narrativaEl = fundo && $(".narrativa-cena", fundo);
+  const narrativaIdEl = narrativaEl && $(".narrativa-id", narrativaEl);
+  const narrativaTitEl = narrativaEl && $(".narrativa-titulo", narrativaEl);
+  const narrativaDescEl = narrativaEl && $(".narrativa-desc", narrativaEl);
+  const azul = ["#123C8C", "#2E7BE0"];
+  const profundo = ["#0C1E44", "#123C8C"];
+  const roxo = ["#4C1D95", "#8A5CF6"];
+  const rede = ["#0B5A6E", "#22D3EE"];
+  const fim = ["#0C1E44", "#0C1E44"];
+  const NARRATIVAS = [
+    {
+      lado: "esquerda",
+      acento: "#22D3EE",
+      id: "01 / DESEMPENHO",
+      tituloAntes: "Mais foco. ",
+      tituloAcento: "Menos lentidão.",
+      desc: "Identifique o que consome os recursos do seu computador durante o trabalho e as tarefas do dia a dia.",
+    },
+    {
+      lado: "direita",
+      acento: "#22D3EE",
+      id: "02 / DIAGNÓSTICO",
+      tituloAntes: "Entenda ",
+      tituloAcento: "seu PC.",
+      desc: "Descubra o que merece atenção no seu computador ou notebook e saiba por onde começar.",
+    },
+    {
+      lado: "esquerda",
+      acento: "#22D3EE",
+      id: "03 / JOGOS",
+      tituloAntes: "Cada FPS ",
+      tituloAcento: "importa.",
+      desc: "Prepare o PC para jogar e descubra o que limitou o desempenho em cada partida.",
+    },
+    {
+      lado: "direita",
+      acento: "#67E8F9",
+      id: "04 / REDE",
+      tituloAntes: "Conexão sob ",
+      tituloAcento: "controle.",
+      desc: "Verifique o ping, a estabilidade e a perda de pacotes da sua conexão.",
+    },
+    {
+      lado: "esquerda",
+      acento: "#67E8F9",
+      id: "05 / DNS",
+      tituloAntes: "Escolha ",
+      tituloAcento: "seu DNS.",
+      desc: "Compare o tempo de resposta dos servidores DNS antes de decidir qual utilizar.",
+    },
+    {
+      lado: "direita",
+      acento: "#67E8F9",
+      id: "06 / ARMAZENAMENTO",
+      tituloAntes: "Recupere ",
+      tituloAcento: "espaço.",
+      desc: "Identifique arquivos temporários e veja quanto espaço pode liberar com segurança.",
+    },
+  ];
+  const cenas = [
+    { de: 0, narrativa: null },
+    { de: 12, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Mais foco. Menos lentidão." },
+    { de: 20, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Mais foco. Menos lentidão." },
+    { de: 27, foto: "diagnostico-verificacoes", cores: profundo, narrativa: 1, texto: "02 / DIAGNÓSTICO — Entenda seu PC." },
+    { de: 41, foto: "jogos-modo-jogo", cores: roxo, narrativa: 2, texto: "03 / JOGOS — Cada FPS importa." },
+    { de: 54, foto: "rede-conexao", cores: rede, narrativa: 3, texto: "04 / REDE — Conexão sob controle." },
+    { de: 67, foto: "rede-dns", cores: rede, narrativa: 4, texto: "05 / DNS — Escolha seu DNS." },
+    { de: 79, foto: "otimizar-armazenamento", cores: ["#0B5A6E", "#0C1E44"], narrativa: 5, texto: "06 / ARMAZENAMENTO — Recupere espaço." },
+    { de: 91, cores: fim, narrativa: null },
+  ];
+  const DURACAO_TROCA = 220;
+  const DURACAO_TEXTO = 190;
+  const DURACAO_GAVETA_ABRIR = 250;
+  const DURACAO_GAVETA_FECHAR = 220;
+  const DURACAO_NARR_SAIR = 180;
+  const DURACAO_NARR_ENTRAR = 310;
+  const DESLOC_NARR_LATERAL = 26;
+  const DESLOC_NARR_SAIDA = 14;
+  const DESLOC_NARR_COMPACTA = 10;
+  const MEIO_TRANSICAO = 1.5;
+  const HISTERESE = 0.65;
+  const desacelerar = (t) => {
+    const p = limitar(t, 0, 1);
+    return 1 - Math.pow(1 - p, 3);
+  };
+  const lerHex = (hex) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+  const misturarRgb = (a, b, t) => [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+  const rgbCss = (c) => `rgb(${c[0]} ${c[1]} ${c[2]})`;
+  const coresPilar = () => {
+    const b = botoesVariante.find((el) => el.getAttribute("aria-pressed") === "true") || botoesVariante[0];
+    return [lerHex(b?.dataset.cor || azul[0]), lerHex(b?.dataset.corLuz || azul[1])];
+  };
+  const coresDaCena = (idx) => {
+    const c = cenas[idx];
+    return c?.cores ? [lerHex(c.cores[0]), lerHex(c.cores[1])] : coresPilar();
+  };
+  const limiarCena = (idx) => {
+    if (idx <= 0) return { meio: 0, h: 0 };
+    if (idx === cenas.length - 1) return { meio: 90.3, h: 0.45 };
+    return { meio: cenas[idx].de + MEIO_TRANSICAO, h: HISTERESE };
+  };
+
+  const fotos = new Map();
+  const sequencia = moldura && fundo && legenda && "decode" in Image.prototype &&
+    Array.prototype.findLastIndex &&
+    CSS.supports("color", "color-mix(in srgb, red, blue)") &&
+    CSS.supports("mask-image", "linear-gradient(black, transparent)") && !navigator.connection?.saveData;
+  if (sequencia) {
+    for (const img of $$(".produto", moldura)) {
+      const nome = img.getAttribute("src").split("/").pop().replace(".webp", "");
+      img.dataset.foto = nome;
+      fotos.set(nome, { img, nome });
+    }
+    for (const { foto } of cenas) {
+      if (!foto || fotos.has(foto)) continue;
+      const img = new Image();
+      img.alt = "";
+      img.className = "interna";
+      moldura.append(img);
+      fotos.set(foto, { img, nome: foto });
+    }
+  }
+
+  // Uma conclusão assíncrona só invalida a pose e acorda o loop sob demanda.
+  let solicitarQuadro = () => {};
+  function preparar(f) {
+    if (!f || f.estado) return;
+    f.estado = "carregando";
+    if (!f.img.hasAttribute("src")) f.img.src = "img/telas/" + f.nome + ".webp";
+    f.img.decode().then(() => {
+      f.estado = "pronta";
+    }, () => {
+      f.estado = "falhou";
+    }).finally(() => {
+      if (viagem?.demo) viagem.ultima = null;
+      solicitarQuadro();
+    });
+  }
+
+  let baseCena, sobreCena;
+  function camadas(base, sobre) {
+    if (baseCena !== base) {
+      baseCena?.img.classList.remove("base-cena");
+      base?.img.classList.add("base-cena");
+      baseCena = base;
+    }
+    if (sobreCena !== sobre) {
+      sobreCena?.img.classList.remove("fusao");
+      sobre?.img.classList.add("fusao");
+      sobreCena = sobre;
+    }
+  }
+
+  // Estado da máquina de cenas: cenaEstavel (índice) + transicaoCena (quando em curso)
+  // + narrativa sincronizada no mesmo controlador e no mesmo loop rAF (Etapa 2.2)
+  let cenaEstavel = null;
+  let cenaPendente = null;
+  let transicaoCena = null;
+  let ultimoP = null;
+  let coresVisuais = null;
+  let narrativaExibida = null;
+  let narrativaDesejada = null;
+  let animNarrativa = null; // { fase: 'sair' | 'entrar', inicio: ms, duracao: ms, lado: 'esquerda'|'direita', deOp: number }
+
+  function aplicarConteudoNarrativa(idx) {
+    if (!narrativaEl) return;
+    if (idx === null || !NARRATIVAS[idx]) {
+      narrativaIdEl.textContent = "";
+      narrativaTitEl.textContent = "";
+      narrativaDescEl.textContent = "";
+      narrativaEl.dataset.cena = "";
+      return;
+    }
+    const n = NARRATIVAS[idx];
+    narrativaEl.dataset.lado = n.lado;
+    narrativaEl.dataset.cena = String(idx + 1);
+    narrativaEl.style.setProperty("--cena-acento", n.acento);
+    narrativaIdEl.textContent = n.id;
+    narrativaTitEl.textContent = "";
+    narrativaTitEl.append(document.createTextNode(n.tituloAntes));
+    const em = document.createElement("em");
+    em.textContent = n.tituloAcento;
+    narrativaTitEl.append(em);
+    narrativaDescEl.textContent = n.desc;
+  }
+
+  function pintarNarrativa(opId, dxId, dyId, opTit, dxTit, dyTit, opDesc, dxDesc, dyDesc) {
+    if (!narrativaEl) return;
+    const aplicarNo = (el, op, dx, dy) => {
+      el.style.opacity = op.toFixed(4);
+      el.style.transform = Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05
+        ? "none"
+        : `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+    };
+    aplicarNo(narrativaIdEl, opId, dxId, dyId);
+    aplicarNo(narrativaTitEl, opTit, dxTit, dyTit);
+    aplicarNo(narrativaDescEl, opDesc, dxDesc, dyDesc);
+  }
+
+  function limparNarrativa() {
+    narrativaExibida = null;
+    narrativaDesejada = null;
+    animNarrativa = null;
+    if (!narrativaEl) return;
+    aplicarConteudoNarrativa(null);
+    pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+  }
+
+  function sincronizarNarrativa(alvoNarr, agora, imediato = false) {
+    if (!narrativaEl) return;
+    if (alvoNarr === narrativaDesejada) {
+      if (imediato && animNarrativa) {
+        narrativaExibida = alvoNarr;
+        animNarrativa = null;
+        aplicarConteudoNarrativa(alvoNarr);
+        if (alvoNarr === null) pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        else pintarNarrativa(1, 0, 0, 1, 0, 0, 1, 0, 0);
+      }
+      return;
+    }
+    narrativaDesejada = alvoNarr;
+
+    if (imediato) {
+      narrativaExibida = alvoNarr;
+      animNarrativa = null;
+      aplicarConteudoNarrativa(alvoNarr);
+      if (alvoNarr === null) pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+      else pintarNarrativa(1, 0, 0, 1, 0, 0, 1, 0, 0);
+      return;
+    }
+
+    // Se já não há narrativa visível, entra diretamente na nova narrativa (sem atraso de saída)
+    if (narrativaExibida === null) {
+      if (alvoNarr === null) {
+        animNarrativa = null;
+        pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        return;
+      }
+      narrativaExibida = alvoNarr;
+      aplicarConteudoNarrativa(alvoNarr);
+      animNarrativa = { fase: "entrar", inicio: agora, duracao: DURACAO_NARR_ENTRAR, lado: NARRATIVAS[alvoNarr].lado };
+      return;
+    }
+
+    // Se reverteu de volta para a narrativa que estava saindo, retoma a entrada sem flash
+    if (animNarrativa?.fase === "sair" && alvoNarr === narrativaExibida) {
+      const opAtual = parseFloat(narrativaTitEl.style.opacity || "0");
+      const progresso = limitar(opAtual, 0, 1);
+      animNarrativa = {
+        fase: "entrar",
+        inicio: agora - progresso * DURACAO_NARR_ENTRAR * 0.65,
+        duracao: DURACAO_NARR_ENTRAR,
+        lado: NARRATIVAS[alvoNarr].lado,
+      };
+      return;
+    }
+
+    // Há uma narrativa visível (ou entrando): realiza saída suave rápida e então entra na final
+    const opAtual = parseFloat(narrativaTitEl.style.opacity || "1");
+    if (opAtual <= 0.04) {
+      narrativaExibida = alvoNarr;
+      aplicarConteudoNarrativa(alvoNarr);
+      if (alvoNarr === null) {
+        animNarrativa = null;
+        pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+      } else {
+        animNarrativa = { fase: "entrar", inicio: agora, duracao: DURACAO_NARR_ENTRAR, lado: NARRATIVAS[alvoNarr].lado };
+      }
+      return;
+    }
+    animNarrativa = {
+      fase: "sair",
+      inicio: agora,
+      duracao: Math.max(95, Math.round(DURACAO_NARR_SAIR * opAtual)),
+      lado: NARRATIVAS[narrativaExibida].lado,
+      deOp: opAtual,
+    };
+  }
+
+  function atualizarAnimacaoNarrativa(agora) {
+    if (!narrativaEl) return;
+    if (!animNarrativa) {
+      if (narrativaExibida !== null) pintarNarrativa(1, 0, 0, 1, 0, 0, 1, 0, 0);
+      else pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+      return;
+    }
+    const modoLateral = narrativaEl.dataset.modo === "lateral";
+    const a = animNarrativa;
+    const decorrido = Math.max(0, agora - a.inicio);
+
+    if (a.fase === "sair") {
+      const t = limitar(decorrido / a.duracao, 0, 1);
+      const e = suave(t);
+      const op = a.deOp * (1 - e);
+      const dir = a.lado === "esquerda" ? -1 : 1;
+      const dx = modoLateral ? dir * DESLOC_NARR_SAIDA * e : 0;
+      const dy = modoLateral ? 0 : -DESLOC_NARR_COMPACTA * 0.6 * e;
+      pintarNarrativa(op, dx, dy, op, dx, dy, op, dx, dy);
+      if (t >= 1) {
+        narrativaExibida = narrativaDesejada;
+        aplicarConteudoNarrativa(narrativaExibida);
+        if (narrativaExibida === null) {
+          animNarrativa = null;
+          pintarNarrativa(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        } else {
+          animNarrativa = {
+            fase: "entrar",
+            inicio: agora,
+            duracao: DURACAO_NARR_ENTRAR,
+            lado: NARRATIVAS[narrativaExibida].lado,
+          };
+          const dirN = animNarrativa.lado === "esquerda" ? -1 : 1;
+          const dx0 = modoLateral ? dirN * DESLOC_NARR_LATERAL : 0;
+          const dy0 = modoLateral ? 0 : DESLOC_NARR_COMPACTA;
+          pintarNarrativa(0, dx0, dy0, 0, dx0, dy0, 0, dx0, dy0);
+        }
+      }
+      return;
+    }
+
+    // Fase "entrar": ritmo coordenado com pequeno escalonamento (0 ms / 45 ms / 90 ms)
+    const dir = a.lado === "esquerda" ? -1 : 1;
+    const baseDx = modoLateral ? dir * DESLOC_NARR_LATERAL : 0;
+    const baseDy = modoLateral ? 0 : DESLOC_NARR_COMPACTA;
+    const curvaItem = (atraso, dur) => desacelerar((decorrido - atraso) / dur);
+    const eId = curvaItem(0, 200);
+    const eTit = curvaItem(45, 220);
+    const eDesc = curvaItem(90, 220);
+    pintarNarrativa(
+      eId, baseDx * (1 - eId), baseDy * (1 - eId),
+      eTit, baseDx * (1 - eTit), baseDy * (1 - eTit),
+      eDesc, baseDx * (1 - eDesc), baseDy * (1 - eDesc)
+    );
+    if (decorrido >= a.duracao) {
+      animNarrativa = null;
+      pintarNarrativa(1, 0, 0, 1, 0, 0, 1, 0, 0);
+    }
+  }
+
+  function limparTransicaoCss() {
+    if (!moldura) return;
+    moldura.classList.remove("abrindo-verificacoes");
+    moldura.style.setProperty("--base-op", "1");
+    moldura.style.setProperty("--mistura", "0");
+    moldura.style.removeProperty("--corte");
+  }
+
+  function encerrarCena() {
+    transicaoCena = null;
+    cenaEstavel = null;
+    cenaPendente = null;
+    ultimoP = null;
+    coresVisuais = null;
+    limparNarrativa();
+    if (!baseCena && !viajante?.classList.contains("em-cena")) return;
+    camadas();
+    limparTransicaoCss();
+    fundo.classList.remove("visivel");
+    legenda.textContent = "";
+    legenda.style.opacity = "0";
+    viajante.classList.remove("em-cena");
+    moldura.removeAttribute("role");
+    moldura.removeAttribute("aria-label");
+  }
+
+  const intervalo = (p, a, b) => suave((p - a) / (b - a));
+  const pulso = (p, a, b, c, d) => intervalo(p, a, b) * (1 - intervalo(p, c, d));
+
+  function cenaMaisProxima(p) {
+    let idx = 0;
+    for (let k = 1; k < cenas.length; k++) {
+      if (p >= limiarCena(k).meio) idx = k;
+    }
+    return idx;
+  }
+
+  function resolverCenaAlvo(p, referencia) {
+    if (referencia === null) return cenaMaisProxima(p);
+    let idx = referencia;
+    while (idx + 1 < cenas.length) {
+      const { meio, h } = limiarCena(idx + 1);
+      if (p >= meio + h) idx++;
+      else break;
+    }
+    while (idx > 0) {
+      const { meio, h } = limiarCena(idx);
+      if (p <= meio - h) idx--;
+      else break;
+    }
+    return idx;
+  }
+
+  function fotoResolvida(idx, inicial) {
+    const alvo = cenas[idx]?.foto ? fotos.get(cenas[idx].foto) : inicial;
+    preparar(alvo);
+    if (alvo.estado === "pronta") return { foto: alvo, pronta: true };
+    if (alvo.estado === "falhou") {
+      for (let k = idx - 1; k >= 0; k--) {
+        const outra = cenas[k]?.foto ? fotos.get(cenas[k].foto) : inicial;
+        preparar(outra);
+        if (outra.estado === "pronta") return { foto: outra, pronta: true };
+        if (outra.estado !== "falhou") return { foto: baseCena || inicial, pronta: false };
+      }
+      return { foto: inicial, pronta: inicial.estado === "pronta" };
+    }
+    return { foto: baseCena || inicial, pronta: false };
+  }
+
+  function atualizarZoomFoco(p, emTrocaFoto) {
+    const nota = pulso(p, 14, 17, 19, 22);
+    const uso = pulso(p, 19, 22, 24, 27);
+    const jogo = pulso(p, 44, 47, 50, 54);
+    const conexao = pulso(p, 57, 60, 63, 67);
+    const ganho = .018 * nota + .021 * uso + .017 * jogo + .02 * conexao;
+    const zoom = emTrocaFoto ? 1 : Math.min(viagem.limiteZoom, 1 + ganho);
+    moldura.style.setProperty("--zoom", zoom.toFixed(5));
+    moldura.style.setProperty("--foco-y", (10 + 45 * uso + 36 * conexao).toFixed(2) + "%");
+  }
+
+  function iniciarTransicao(deIdx, paraIdx, inicial, agora) {
+    const resPara = fotoResolvida(paraIdx, inicial);
+    if (!resPara.pronta) return false;
+    const resDe = fotoResolvida(deIdx, inicial);
+    const fotoDe = baseCena && baseCena.estado === "pronta" ? baseCena : resDe.foto;
+    const fotoPara = resPara.foto;
+    const coresDe = coresVisuais ? [coresVisuais[0].slice(), coresVisuais[1].slice()] : coresDaCena(deIdx);
+    const coresPara = coresDaCena(paraIdx);
+    const textoDe = legenda.textContent || "";
+    const textoPara = cenas[paraIdx]?.texto || "";
+
+    const abrirGaveta = fotoDe.nome === "inicio" && fotoPara.nome === "diagnostico-verificacoes";
+    const fecharGaveta = fotoDe.nome === "diagnostico-verificacoes" && fotoPara.nome === "inicio";
+
+    if (abrirGaveta || fecharGaveta) {
+      transicaoCena = {
+        tipo: "gaveta",
+        deIdx: abrirGaveta ? deIdx : paraIdx,
+        paraIdx: abrirGaveta ? paraIdx : deIdx,
+        fotoBase: abrirGaveta ? fotoDe : fotoPara,
+        fotoSobre: abrirGaveta ? fotoPara : fotoDe,
+        coresA: abrirGaveta ? coresDe : coresPara,
+        coresB: abrirGaveta ? coresPara : coresDe,
+        textoA: abrirGaveta ? textoDe : textoPara,
+        textoB: abrirGaveta ? textoPara : textoDe,
+        progresso: abrirGaveta ? 0 : 1,
+        alvo: abrirGaveta ? 1 : 0,
+        duracao: abrirGaveta ? DURACAO_GAVETA_ABRIR : DURACAO_GAVETA_FECHAR,
+        ultimoTempo: agora,
+      };
+      return true;
+    }
+
+    const mesmaFoto = fotoDe === fotoPara;
+    transicaoCena = {
+      tipo: mesmaFoto ? "texto" : "troca",
+      deIdx,
+      paraIdx,
+      fotoBase: fotoDe,
+      fotoSobre: mesmaFoto ? null : fotoPara,
+      coresA: coresDe,
+      coresB: coresPara,
+      textoA: textoDe,
+      textoB: textoPara,
+      progresso: 0,
+      alvo: 1,
+      duracao: mesmaFoto ? DURACAO_TEXTO : DURACAO_TROCA,
+      ultimoTempo: agora,
+    };
+    return true;
+  }
+
+  function aplicarEstadoCena(p, inicial, agora, saltoImediato = false) {
+    const envFundo = pulso(p, 5.5, 12, 91, 93.8);
+    fundo.style.opacity = envFundo.toFixed(4);
+    fundo.classList.add("visivel");
+
+    if (transicaoCena) {
+      const tr = transicaoCena;
+      const dtMs = Math.min(48, Math.max(0, agora - tr.ultimoTempo));
+      tr.ultimoTempo = agora;
+      const passo = dtMs / tr.duracao;
+      if (tr.alvo === 1) tr.progresso = Math.min(1, tr.progresso + passo);
+      else tr.progresso = Math.max(0, tr.progresso - passo);
+
+      const u = tr.progresso;
+      const e = tr.alvo === 1 ? desacelerar(u) : 1 - desacelerar(1 - u);
+      const cor0 = misturarRgb(tr.coresA[0], tr.coresB[0], e);
+      const cor1 = misturarRgb(tr.coresA[1], tr.coresB[1], e);
+      coresVisuais = [cor0, cor1];
+      fundo.style.setProperty("--tom", rgbCss(cor0));
+      fundo.style.setProperty("--luz", rgbCss(cor1));
+
+      if (tr.tipo === "gaveta") {
+        camadas(tr.fotoBase, tr.fotoSobre);
+        moldura.classList.add("abrindo-verificacoes");
+        moldura.style.setProperty("--base-op", "1");
+        moldura.style.setProperty("--corte", (100 - 40.6875 * e).toFixed(4) + "%");
+        moldura.style.setProperty("--mistura", suave(e).toFixed(5));
+        atualizarZoomFoco(p, true);
+      } else if (tr.tipo === "troca") {
+        camadas(tr.fotoBase, tr.fotoSobre);
+        moldura.classList.remove("abrindo-verificacoes");
+        // Troca limpa sobre a superfície escura do app: reduz a captura anterior
+        // antes de consolidar a próxima, evitando textos duplos ou fantasmas.
+        const baseOp = u < 0.56 ? 1 - suave(u / 0.56) : 0;
+        const fusaoOp = u <= 0.24 ? 0 : Math.pow(desacelerar((u - 0.24) / 0.76), 0.92);
+        moldura.style.setProperty("--base-op", baseOp.toFixed(5));
+        moldura.style.setProperty("--mistura", fusaoOp.toFixed(5));
+        atualizarZoomFoco(p, true);
+      } else {
+        camadas(tr.fotoBase, null);
+        limparTransicaoCss();
+        atualizarZoomFoco(p, false);
+      }
+
+      const idxDestino = tr.alvo === 1 ? tr.paraIdx : tr.deIdx;
+      sincronizarNarrativa(cenas[idxDestino]?.narrativa ?? null, agora, false);
+      atualizarAnimacaoNarrativa(agora);
+      viajante.classList.add("em-cena");
+
+      if ((tr.alvo === 1 && u >= 1) || (tr.alvo === 0 && u <= 0)) {
+        const finalIdx = tr.alvo === 1 ? tr.paraIdx : tr.deIdx;
+        const finalFoto = tr.alvo === 1 ? (tr.fotoSobre || tr.fotoBase) : tr.fotoBase;
+        cenaEstavel = finalIdx;
+        transicaoCena = null;
+        camadas(finalFoto, null);
+        limparTransicaoCss();
+        const coresFinais = coresDaCena(finalIdx);
+        coresVisuais = coresFinais;
+        fundo.style.setProperty("--tom", rgbCss(coresFinais[0]));
+        fundo.style.setProperty("--luz", rgbCss(coresFinais[1]));
+        sincronizarNarrativa(cenas[finalIdx]?.narrativa ?? null, agora, false);
+        atualizarAnimacaoNarrativa(agora);
+        atualizarZoomFoco(p, false);
+        const desc = cenas[finalIdx]?.texto || finalFoto.img.alt || cenas.find((c) => c.foto === finalFoto.nome)?.texto;
+        if (desc && moldura.getAttribute("aria-label") !== desc) {
+          moldura.setAttribute("role", "img");
+          moldura.setAttribute("aria-label", desc);
+        }
+      }
+      return;
+    }
+
+    // Estado estável (somente uma captura visível e 100% opaca + narrativa sincronizada)
+    const idx = cenaEstavel ?? 0;
+    const res = fotoResolvida(idx, inicial);
+    if (!res.pronta && !baseCena) return;
+    const fotoAtiva = res.pronta ? res.foto : baseCena;
+    camadas(fotoAtiva, null);
+    limparTransicaoCss();
+    viajante.classList.add("em-cena");
+    atualizarZoomFoco(p, false);
+
+    const coresAtuais = coresDaCena(idx);
+    coresVisuais = coresAtuais;
+    fundo.style.setProperty("--tom", rgbCss(coresAtuais[0]));
+    fundo.style.setProperty("--luz", rgbCss(coresAtuais[1]));
+
+    const narrAlvo = res.pronta ? (cenas[idx]?.narrativa ?? null) : null;
+    sincronizarNarrativa(narrAlvo, agora, saltoImediato);
+    atualizarAnimacaoNarrativa(agora);
+
+    const descricao = (res.pronta && cenas[idx]?.texto) || fotoAtiva.img.alt || cenas.find((c) => c.foto === fotoAtiva.nome)?.texto;
+    if (descricao && moldura.getAttribute("aria-label") !== descricao) {
+      moldura.setAttribute("role", "img");
+      moldura.setAttribute("aria-label", descricao);
+    }
+  }
+
+  function mostrarCena(p, subindo, agora) {
+    if (p <= 5.5 || p >= 93.8) {
+      encerrarCena();
+      return;
+    }
+
+    const inicial = fotos.get($(".produto.ativo", moldura).dataset.foto);
+    preparar(inicial);
+
+    // Pré-carrega vizinhas para evitar atraso de decodificação em qualquer direção.
+    const proximo = cenaMaisProxima(p);
+    for (const d of [0, subindo ? -1 : 1, subindo ? 1 : -1, subindo ? -2 : 2]) {
+      const viz = cenas[proximo + d];
+      if (viz?.foto) preparar(fotos.get(viz.foto));
+    }
+
+    const saltoGrande = ultimoP === null || Math.abs(p - ultimoP) > 22;
+    ultimoP = p;
+
+    // Referência atual para histerese (ou alvo da transição em andamento)
+    const refIdx = transicaoCena
+      ? (transicaoCena.alvo === 1 ? transicaoCena.paraIdx : transicaoCena.deIdx)
+      : cenaEstavel;
+
+    if (cenaEstavel === null && !transicaoCena) {
+      // Primeira entrada na demonstração ou recarregamento no meio da página:
+      // consolida diretamente na cena coerente sem fusão intermediária.
+      const alvoInicial = cenaMaisProxima(p);
+      const res = fotoResolvida(alvoInicial, inicial);
+      if (res.pronta) {
+        cenaEstavel = alvoInicial;
+        cenaPendente = null;
+        aplicarEstadoCena(p, inicial, agora, saltoGrande);
+      } else {
+        cenaPendente = alvoInicial;
+      }
+      return;
+    }
+
+    const alvoBase = saltoGrande ? cenaMaisProxima(p) : resolverCenaAlvo(p, refIdx);
+    const alvoIdx = cenaPendente !== null && alvoBase === cenaEstavel ? cenaPendente : alvoBase;
+
+    if (transicaoCena) {
+      const tr = transicaoCena;
+      const destinoAtual = tr.alvo === 1 ? tr.paraIdx : tr.deIdx;
+      if (alvoIdx !== destinoAtual) {
+        if (alvoIdx === (tr.alvo === 1 ? tr.deIdx : tr.paraIdx)) {
+          // Reversão no meio da transição: inverte continuamente do ponto visual atual, sem saltos.
+          tr.alvo = tr.alvo === 1 ? 0 : 1;
+          if (tr.tipo === "gaveta") {
+            tr.duracao = tr.alvo === 1 ? DURACAO_GAVETA_ABRIR : DURACAO_GAVETA_FECHAR;
+          }
+          tr.ultimoTempo = agora;
+          cenaPendente = null;
+        } else {
+          // Salto rápido para uma terceira cena: redireciona a partir do estado visual atual.
+          const deVisual = tr.progresso >= 0.5 ? tr.paraIdx : tr.deIdx;
+          if (iniciarTransicao(deVisual, alvoIdx, inicial, agora)) {
+            cenaPendente = null;
+          } else {
+            cenaEstavel = deVisual;
+            cenaPendente = alvoIdx;
+            transicaoCena = null;
+          }
+        }
+      }
+    } else if (alvoIdx !== cenaEstavel) {
+      if (iniciarTransicao(cenaEstavel, alvoIdx, inicial, agora)) {
+        cenaPendente = null;
+      } else {
+        cenaPendente = alvoIdx;
+      }
+    } else {
+      cenaPendente = null;
+    }
+
+    aplicarEstadoCena(p, inicial, agora);
+  }
+
+  function posicionarJanela(y, agora = performance.now()) {
+    const v = viagem;
+    const pos = limitar(y, 0, v.curso);
+    const p = pos * 100 / v.curso;
+    const mudouPos = pos !== v.ultima;
+    if (!mudouPos) {
+      if (v.demo && (transicaoCena || animNarrativa)) mostrarCena(p, false, agora);
+      return;
+    }
+    const subindo = v.ultima !== undefined && pos < v.ultima;
+    if (v.demo) mostrarCena(p, subindo, agora);
+    v.ultima = pos;
+    const frontal = v.demo ? intervalo(p, 0, 7) : suave(pos / (v.h * .32));
+    const ampliar = v.demo ? intervalo(p, 4.5, 12) : suave((pos / v.h - .18) / .34);
+    const trecho = v.demo ? limitar((p - 93.5) / 6.5, 0, 1)
+      : limitar((pos - v.pico) / (v.curso - v.pico), 0, 1);
+    const pousar = suave(trecho / .84);
+    const largura = v.inicial + (v.maior - v.inicial) * ampliar + (v.final - v.maior) * pousar;
+    // Antes do fim do sticky, acompanhar o destino na velocidade da página.
+    const restante = v.curso - pos;
+    const encaixe = suave(1 - restante / (v.demo ? v.curso * .045 : v.h * .22));
+    const centroY = v.y + (v.centroDemoY - v.y) * frontal +
+      (v.destinoY - v.centroDemoY) * pousar + restante * encaixe;
+    // A origem da perspectiva aprovada fica 8% abaixo do centro da foto.
+    const dy = centroY - v.y + .08 * (largura - v.inicial) / 1.6;
+    viajante.style.setProperty("--janela-x", (v.dx * pousar).toFixed(3) + "px");
+    viajante.style.setProperty("--janela-y", dy.toFixed(3) + "px");
+    viajante.style.setProperty("--escala", (largura / v.inicial).toFixed(6));
+    viajante.style.setProperty("--inclinacao", (1 - frontal).toFixed(5));
+    viajante.classList.toggle("frontal", frontal === 1);
+    apresenta.style.setProperty("--chegada", suave((trecho - .71) / .25).toFixed(4));
+    if (pos > 0) {
+      if (!pausasAtivas.has("viagem")) pausarArea("viagem");
+    } else retomarArea("viagem");
+  }
+
+  function medirViagem() {
+    if (!podeViajar) return;
+    const h = innerHeight;
+    const ativa = mqDesktopTopo.matches && movimento.matches && h >= 580;
+    passagem.classList.toggle("com-viagem", ativa);
+    viagem = null;
+    if (!ativa) {
+      encerrarCena();
+      topo.style.removeProperty("--reserva");
+      retomarArea("viagem");
+      return;
+    }
+
+    // Medidas de layout, sem a animação inicial da vaga nem o 3D do viajante.
+    const origem = getComputedStyle(vaga);
+    const inicial = parseFloat(origem.width);
+    const inicioY = parseFloat(origem.top);
+    const alvo = parada.getBoundingClientRect();
+    const topoApresenta = apresenta.getBoundingClientRect().top;
+    const centroLocal = alvo.top + alvo.height / 2 - topoApresenta;
+    const destinoY = Math.max(h * .52, centroLocal);
+    const demo = sequencia && inicial > 0 && alvo.width > 0;
+    // Percurso útil ampliado em +20% (Etapa 2.2.1) para leitura confortável das 6 cenas sem alterar a velocidade nativa.
+    const curso = demo ? Math.round(h * (h <= 770 ? 3.36 : 3.84))
+      : topoApresenta + scrollY + centroLocal - destinoY;
+    if (!inicial || !alvo.width || curso <= h * .52) {
+      passagem.classList.remove("com-viagem");
+      encerrarCena();
+      topo.style.removeProperty("--reserva");
+      retomarArea("viagem");
+      return;
+    }
+    const nativa = 1600 / devicePixelRatio;
+    const maiorBase = Math.min(innerWidth * .76, (h - 192) * 1.6, 1280,
+      demo ? Math.max(inicial, nativa) : Infinity);
+    const clientW = document.documentElement.clientWidth;
+    let maior = maiorBase;
+    let centroDemoY = h * .52;
+    if (demo && narrativaEl) {
+      const ladoBase = Math.floor((clientW - maiorBase) / 2);
+      if (ladoBase < 286) {
+        // Redução responsiva moderada (<= 12%) apenas na janela ampliada da demonstração
+        // para habilitar narrativa lateral em notebooks (ex.: 1600x900, 1536x864) ou
+        // dar respiro confortável à legenda inferior refinada (ex.: 1366x768, 1280x720).
+        const larguraParaLateral = clientW - 572;
+        const redLateral = (maiorBase - larguraParaLateral) / maiorBase;
+        if (h >= 620 && larguraParaLateral >= 860 && redLateral > 0 && redLateral <= 0.12) {
+          maior = Math.max(inicial, larguraParaLateral);
+        } else {
+          const livreBase = h - (h * .52 + maiorBase / 3.2);
+          if (livreBase < 104) {
+            const fatorComp = livreBase < 86 ? 0.95 : 1;
+            maior = Math.max(inicial, maiorBase * fatorComp);
+            centroDemoY = Math.max(100 + maior / 3.2, h * .49);
+          }
+        }
+      }
+    }
+    if (demo) {
+      // A apresentação já ocupa parte do caminho. Só reservar o que falta.
+      const reserva = curso + destinoY - centroLocal - topo.offsetHeight;
+      topo.style.setProperty("--reserva", reserva + "px");
+      const janelaBaixo = Math.round(centroDemoY + maior / 3.2);
+      fundo.style.setProperty("--linha-legenda", Math.round(janelaBaixo + h * .026) + "px");
+      if (narrativaEl) {
+        // Cálculo real do espaço livre considerando clientWidth (sem barra de rolagem)
+        // e dimensões efetivas da janela ampliada (Etapas 2.2 e 2.2.1).
+        const ladoDisponivel = Math.floor((clientW - maior) / 2);
+        const espacoInferior = h - janelaBaixo;
+        if (ladoDisponivel >= 286 && h >= 620) {
+          const gap = Math.round(limitar(ladoDisponivel * .085, 24, 52));
+          const margemAlvo = Math.round(limitar(ladoDisponivel * .11, 32, 48));
+          const larguraNarr = Math.min(320, Math.round(ladoDisponivel - gap - margemAlvo));
+          const winLeft = Math.round((clientW - maior) / 2);
+          const winRight = winLeft + Math.round(maior);
+          narrativaEl.dataset.modo = "lateral";
+          narrativaEl.style.setProperty("--narr-w", larguraNarr + "px");
+          narrativaEl.style.setProperty("--narr-esq", Math.max(32, winLeft - gap - larguraNarr) + "px");
+          narrativaEl.style.setProperty("--narr-dir", (winRight + gap) + "px");
+          narrativaEl.style.setProperty("--narr-y", Math.round(centroDemoY) + "px");
+        } else {
+          narrativaEl.dataset.modo = espacoInferior >= 72 ? "compacta" : "minima";
+          narrativaEl.style.setProperty("--narr-base-y", janelaBaixo + "px");
+          narrativaEl.style.setProperty("--narr-comp-w", Math.round(maior) + "px");
+        }
+      }
+    }
+    viagem = {
+      h, curso, inicial, final: alvo.width, pico: h * .52,
+      demo, maior, centroDemoY, dpr: devicePixelRatio, limiteZoom: Math.max(1, nativa / maior),
+      dx: alvo.left + alvo.width / 2 - (parseFloat(origem.left) + inicial / 2),
+      y: inicioY + parseFloat(origem.height) / 2, destinoY,
+    };
+    vaga.style.setProperty("--inicio-y", inicioY + "px");
+    vaga.style.setProperty("--curso", curso + "px");
+    transicaoCena = null;
+    cenaEstavel = null;
+    cenaPendente = null;
+    ultimoP = null;
+    coresVisuais = null;
+    limparNarrativa();
+    posicionarJanela(scrollY);
+  }
+  aoTrocarVariante = () => {
+    if (!viagem?.demo) return;
+    if (scrollY <= 5 || cenaEstavel === 0) {
+      viagem.ultima = null;
+      if (scrollY <= 5) encerrarCena();
+      solicitarQuadro();
+    }
+  };
 
   function medirRola() {
+    medirViagem();
+    if (pular) pular.hidden = !viagem?.demo;
+    medirDestaque();
+    if (faixa) {
+      topoFaixa = topoNaPagina(faixa);
+      fimFaixa = topoFaixa + faixa.offsetHeight;
+    }
     medidas = alvosRola.map((el) => ({ el, top: topoNaPagina(el), h: el.offsetHeight || 1, p: -1, e: -1 }));
     alturaTopo = topo ? topo.offsetHeight : innerHeight;
     alturaDoc = document.documentElement.scrollHeight;
+    if (vaga) {
+      const csV = getComputedStyle(vaga);
+      vagaCaixa = {
+        esq: parseFloat(csV.left) || 0,
+        topo: (topo ? topoNaPagina(topo) : 0) + (parseFloat(csV.top) || 0),
+        largura: parseFloat(csV.width) || 1,
+        altura: parseFloat(csV.height) || 1,
+      };
+    } else vagaCaixa = null;
     linhasFaixa.forEach((l) => { const t = l.trilho?.firstElementChild; l.w = t ? t.offsetWidth : 0; });
+    if (!mqDesktopTopo.matches || !movimento.matches) definirLateraisInertes(false);
+    solicitarQuadro();
   }
   medirRola();
+  movimento.addEventListener("change", medirRola);
+  addEventListener("pageshow", medirRola);
   addEventListener("resize", medirRola);
   addEventListener("load", medirRola);
   if (document.fonts?.ready) document.fonts.ready.then(medirRola);
   if ("ResizeObserver" in window) new ResizeObserver(() => medirRola()).observe(document.body);
 
-  // mouse: alvo e valor suavizado (a janela do topo segue o cursor)
-  let mxAlvo = 0, myAlvo = 0, mx = 0, my = 0;
-  if (topo && matchMedia("(pointer: fine)").matches) {
-    topo.addEventListener("pointermove", (e) => {
-      const r = topo.getBoundingClientRect();
-      mxAlvo = ((e.clientX - r.left) / r.width) * 2 - 1;
-      myAlvo = ((e.clientY - r.top) / r.height) * 2 - 1;
+  // O ponteiro só define o alvo (zero leitura de layout no pointermove).
+  // A trajetória, a profundidade 3D, a iluminação e o parallax em 3 planos
+  // correm no mesmo quadro sob demanda, sem loops extras nem CPU em repouso.
+  const DURACAO_REPOUSO_MOUSE = 420;
+  let mxAlvo = 0, myAlvo = 0, jxAlvo = 0, jyAlvo = 0, jAtivoAlvo = 0, luzAlvo = 0;
+  let mx = 0, my = 0, mxMed = 0, myMed = 0, mxLonge = 0, myLonge = 0;
+  let jx = 0, jy = 0, jAtivo = 0, luzForca = 0;
+  let retornoMouse = null; // { inicio, de: { mx,my,mxMed,myMed,mxLonge,myLonge,jx,jy,jAtivo,luzForca } }
+
+  function apontar(nx, ny, njx, njy, njAtivo, nluz) {
+    retornoMouse = null;
+    if (nx === mxAlvo && ny === myAlvo && njx === jxAlvo && njy === jyAlvo &&
+        njAtivo === jAtivoAlvo && nluz === luzAlvo) return;
+    mxAlvo = nx; myAlvo = ny;
+    jxAlvo = njx; jyAlvo = njy;
+    jAtivoAlvo = njAtivo; luzAlvo = nluz;
+    solicitarQuadro();
+  }
+  function iniciarRetornoMouse(imediato = false) {
+    mxAlvo = myAlvo = jxAlvo = jyAlvo = jAtivoAlvo = luzAlvo = 0;
+    if (imediato) {
+      retornoMouse = null;
+      mx = my = mxMed = myMed = mxLonge = myLonge = jx = jy = jAtivo = luzForca = 0;
+      solicitarQuadro();
+      return;
+    }
+    const jaZerado = Math.abs(mx) < 0.0005 && Math.abs(my) < 0.0005 &&
+      Math.abs(mxLonge) < 0.0005 && Math.abs(myLonge) < 0.0005 &&
+      Math.abs(jx) < 0.0005 && Math.abs(jy) < 0.0005 &&
+      Math.abs(jAtivo) < 0.0005 && Math.abs(luzForca) < 0.0005;
+    if (jaZerado) {
+      retornoMouse = null;
+      mx = my = mxMed = myMed = mxLonge = myLonge = jx = jy = jAtivo = luzForca = 0;
+      return;
+    }
+    if (!retornoMouse) {
+      retornoMouse = {
+        inicio: performance.now(),
+        de: { mx, my, mxMed, myMed, mxLonge, myLonge, jx, jy, jAtivo, luzForca },
+      };
+      solicitarQuadro();
+    }
+  }
+  function soltarPonteiro(imediato = false) {
+    iniciarRetornoMouse(imediato);
+    topo?.classList.remove("com-mouse");
+    for (const id of ["janela", "textos", "miniaturas"]) retomarArea(id + ":hover");
+  }
+  if (topo) {
+    topo.addEventListener("pointermove", e => {
+      if (!podeApontar(e) || !movimento.matches || !mqDesktopTopo.matches ||
+          document.hidden || scrollY > alturaTopo * 0.35 ||
+          viajante?.classList.contains("frontal")) return;
+      if (!topo.classList.contains("com-mouse")) topo.classList.add("com-mouse");
+      if (e.target.closest("button, a")) {
+        iniciarRetornoMouse(false);
+        return;
+      }
+      const cw = document.documentElement.clientWidth || 1;
+      const x = limitar(2 * e.clientX / cw - 1, -1, 1);
+      const y = limitar(2 * e.clientY / (innerHeight || 1) - 1, -1, 1);
+      const sobreTexto = Boolean(e.target.closest(".topo-texto, .topo-lado"));
+      let njx = x * (sobreTexto ? .22 : .42);
+      let njy = y * (sobreTexto ? .22 : .42);
+      let njAtivo = sobreTexto ? .12 : .28;
+      if (vagaCaixa) {
+        const yDoc = e.clientY + scrollY;
+        const dentroJanela = e.clientX >= vagaCaixa.esq && e.clientX <= vagaCaixa.esq + vagaCaixa.largura &&
+          yDoc >= vagaCaixa.topo && yDoc <= vagaCaixa.topo + vagaCaixa.altura;
+        if (dentroJanela) {
+          njx = limitar(2 * (e.clientX - vagaCaixa.esq) / vagaCaixa.largura - 1, -1, 1);
+          njy = limitar(2 * (yDoc - vagaCaixa.topo) / vagaCaixa.altura - 1, -1, 1);
+          njAtivo = 1;
+        }
+      }
+      const ganhoEnv = sobreTexto ? .45 : 1;
+      apontar(x * ganhoEnv, y * ganhoEnv, njx, njy, njAtivo, sobreTexto ? .55 : 1);
     }, { passive: true });
-    topo.addEventListener("pointerleave", () => { mxAlvo = 0; myAlvo = 0; });
+    topo.addEventListener("pointerleave", e => {
+      if (e.pointerType === "mouse") soltarPonteiro(false);
+    });
+    addEventListener("keydown", () => iniciarRetornoMouse(false));
+    addEventListener("pointerdown", e => {
+      if (!podeApontar(e)) soltarPonteiro(true);
+    }, { passive: true, capture: true });
+    addEventListener("pointercancel", () => soltarPonteiro(false));
+    addEventListener("blur", () => soltarPonteiro(true));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) soltarPonteiro(true); });
+    apontadorFino.addEventListener("change", () => soltarPonteiro(true));
+    mqDesktopTopo.addEventListener("change", () => soltarPonteiro(true));
+    movimento.addEventListener("change", () => {
+      soltarPonteiro(true);
+      if (movimento.matches) retomarArea("reducao");
+      else pausarArea("reducao");
+    });
   }
 
   let yLiso = scrollY, yAnterior = scrollY, inclinacao = 0, ultimo = performance.now();
+  let rafId = 0;
+  solicitarQuadro = () => {
+    if (rafId) return;
+    ultimo = performance.now();
+    rafId = requestAnimationFrame(quadro);
+  };
+  addEventListener("scroll", solicitarQuadro, { passive: true });
   const escritos = new Map();
   const escrever = (el, nome, valor) => {
     const chave = nome;
     const mapa = escritos.get(el) || {};
-    if (mapa[chave] !== undefined && Math.abs(mapa[chave] - valor) < 0.0004) return;
+    // A tolerância entre quadros não deve deixar opacidade ou resíduos nos extremos.
+    const extremo = (nome === "--lateral-op" && (valor === 0 || valor === 1)) ||
+      ((nome === "--mx" || nome === "--my" || nome === "--mx-med" || nome === "--my-med" ||
+        nome === "--mx-longe" || nome === "--my-longe" || nome === "--jx" || nome === "--jy" ||
+        nome === "--j-ativo" || nome === "--luz-forca") && valor === 0);
+    if (mapa[chave] === valor || (!extremo && Math.abs(mapa[chave] - valor) < 0.0004)) return;
     mapa[chave] = valor; escritos.set(el, mapa);
     el.style.setProperty(nome, valor.toFixed(4));
   };
 
   function quadro(agora) {
+    rafId = 0;
     const dt = Math.min(64, agora - ultimo);
     ultimo = agora;
     const k = 1 - Math.pow(1 - 0.13, dt / 16.67);   // suavização (inércia) independente da taxa de quadros
     const yReal = scrollY;
     yLiso += (yReal - yLiso) * k;
     if (Math.abs(yReal - yLiso) < 0.05) yLiso = yReal;
-    const velocidade = yLiso - yAnterior;
-    yAnterior = yLiso;
+    const velocidade = yReal - yAnterior;
+    yAnterior = yReal;
     const vh = innerHeight;
 
-    // topo: rolagem e mouse
-    if (topo && yLiso < alturaTopo * 1.3) {
-      escrever(topo, "--h", limitar(yLiso / (alturaTopo * 0.95), 0, 1));
-      mx += (mxAlvo - mx) * k * 0.7;
-      my += (myAlvo - my) * k * 0.7;
+    // topo: rolagem (com deslocamento seguro + opacidade progressiva) e mouse
+    if (topo) {
+      if (yReal > 12 && !raiz.classList.contains("aberto")) raiz.classList.add("aberto");
+      // Ao desativar a passagem, as laterais visíveis voltam a aceitar foco.
+      const desktopTopo = mqDesktopTopo.matches && movimento.matches;
+      // Ao mudar de monitor o DPR pode variar sem um evento de resize.
+      if (viagem?.demo && viagem.dpr !== devicePixelRatio) medirViagem();
+      if (viagem) posicionarJanela(yReal, agora);
+      const foraDoTopo = yReal > alturaTopo * 0.35 || viajante?.classList.contains("frontal");
+      if (!desktopTopo || !apontadorFino.matches || document.hidden) {
+        mxAlvo = myAlvo = jxAlvo = jyAlvo = jAtivoAlvo = luzAlvo = 0;
+        retornoMouse = null;
+        mx = my = mxMed = myMed = mxLonge = myLonge = jx = jy = jAtivo = luzForca = 0;
+      } else if (foraDoTopo) {
+        if (!retornoMouse && (Math.abs(mx) >= 0.0005 || Math.abs(my) >= 0.0005 ||
+            Math.abs(jx) >= 0.0005 || Math.abs(jy) >= 0.0005 || Math.abs(luzForca) >= 0.0005)) {
+          iniciarRetornoMouse(false);
+        }
+        if (retornoMouse) {
+          const t = limitar((agora - retornoMouse.inicio) / DURACAO_REPOUSO_MOUSE, 0, 1);
+          const resto = 1 - desacelerar(t);
+          const d = retornoMouse.de;
+          mx = d.mx * resto; my = d.my * resto;
+          mxMed = d.mxMed * resto; myMed = d.myMed * resto;
+          mxLonge = d.mxLonge * resto; myLonge = d.myLonge * resto;
+          jx = d.jx * resto; jy = d.jy * resto;
+          jAtivo = d.jAtivo * resto; luzForca = d.luzForca * resto;
+          if (t >= 1) {
+            retornoMouse = null;
+            mx = my = mxMed = myMed = mxLonge = myLonge = jx = jy = jAtivo = luzForca = 0;
+          }
+        }
+      } else if (retornoMouse) {
+        const t = limitar((agora - retornoMouse.inicio) / DURACAO_REPOUSO_MOUSE, 0, 1);
+        const resto = 1 - desacelerar(t);
+        const d = retornoMouse.de;
+        mx = d.mx * resto; my = d.my * resto;
+        mxMed = d.mxMed * resto; myMed = d.myMed * resto;
+        mxLonge = d.mxLonge * resto; myLonge = d.myLonge * resto;
+        jx = d.jx * resto; jy = d.jy * resto;
+        jAtivo = d.jAtivo * resto; luzForca = d.luzForca * resto;
+        if (t >= 1) {
+          retornoMouse = null;
+          mx = my = mxMed = myMed = mxLonge = myLonge = jx = jy = jAtivo = luzForca = 0;
+        }
+      } else {
+        // Interpolação exponencial independente da taxa de atualização (60–240 Hz),
+        // com 3 constantes de tempo distintas para sensação real de profundidade.
+        const kPerto = 1 - Math.exp(-dt / 72);
+        const kMed = 1 - Math.exp(-dt / 108);
+        const kLonge = 1 - Math.exp(-dt / 150);
+        const passo = (atual, alvo, f) => {
+          const prox = atual + (alvo - atual) * f;
+          return Math.abs(alvo - prox) < 0.0005 ? alvo : prox;
+        };
+        mx = passo(mx, mxAlvo, kPerto);
+        my = passo(my, myAlvo, kPerto);
+        mxMed = passo(mxMed, mxAlvo, kMed);
+        myMed = passo(myMed, myAlvo, kMed);
+        mxLonge = passo(mxLonge, mxAlvo, kLonge);
+        myLonge = passo(myLonge, myAlvo, kLonge);
+        jx = passo(jx, jxAlvo, kPerto);
+        jy = passo(jy, jyAlvo, kPerto);
+        jAtivo = passo(jAtivo, jAtivoAlvo, kMed);
+        luzForca = passo(luzForca, luzAlvo, kMed);
+      }
       escrever(topo, "--mx", mx);
       escrever(topo, "--my", my);
+      escrever(topo, "--mx-med", mxMed);
+      escrever(topo, "--my-med", myMed);
+      escrever(topo, "--mx-longe", mxLonge);
+      escrever(topo, "--my-longe", myLonge);
+      escrever(topo, "--jx", jx);
+      escrever(topo, "--jy", jy);
+      escrever(topo, "--j-ativo", jAtivo);
+      escrever(topo, "--luz-forca", luzForca);
+      const yTopo = viagem ? yReal : yLiso;
+      if (yTopo < alturaTopo * 1.3) {
+        const h = limitar(yTopo / (alturaTopo * 0.95), 0, 1);
+        const latOp = !desktopTopo ? 1 : viagem
+          ? 1 - suave((h - .04) / .24)
+          : limitar(1 - Math.max(0, h - 0.08) / 0.56, 0, 1);
+        escrever(topo, "--h", h);
+        escrever(topo, "--lateral-op", latOp);
+        if (!desktopTopo || latOp >= LIMITE_MOSTRAR_LATERAL) definirLateraisInertes(false);
+        else if (latOp <= LIMITE_OCULTAR_LATERAL) definirLateraisInertes(true);
+      } else {
+        escrever(topo, "--h", 1);
+        escrever(topo, "--lateral-op", desktopTopo ? 0 : 1);
+        definirLateraisInertes(desktopTopo);
+      }
     }
 
     // cada elemento marcado: --p (passagem) e --e (entrada)
@@ -346,20 +1854,50 @@
       escrever(m.el, "--e", limitar(visto / Math.min(vh * 0.7, m.h * 0.9 + 1), 0, 1));
     }
 
-    // letreiro: corre sozinho, acelera com a rolagem, inverte ao subir e inclina com a velocidade
-    inclinacao += (limitar(velocidade * 0.35, -11, 11) - inclinacao) * 0.15;
-    for (const l of linhasFaixa) {
-      if (!l.w || !l.trilho) continue;
-      l.off += l.dir * (0.6 * (dt / 16.67) + velocidade * 1.15);
-      const x = -(((l.off % l.w) + l.w) % l.w);
-      l.trilho.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
-      l.el.style.transform = `skewX(${(-inclinacao * l.dir).toFixed(2)}deg)`;
+    atualizarDestaque(yReal);
+
+    // Faixa sem avanço autônomo. A posição é reversível e não acumula deltas.
+    if (faixa && movimento.matches && yReal + vh > topoFaixa && yReal < fimFaixa) {
+      const alvo = limitar(velocidade * .18, -3, 3);
+      inclinacao += (alvo - inclinacao) * (1 - Math.exp(-dt / 55));
+      if (Math.abs(inclinacao) < .005) inclinacao = 0;
+      const deslocamento = (yReal + vh - topoFaixa) * .4;
+      for (const l of linhasFaixa) {
+        if (!l.w || !l.trilho) continue;
+        const x = -(((deslocamento * l.dir) % l.w + l.w) % l.w);
+        const angulo = (-inclinacao * l.dir).toFixed(2);
+        if (l.x !== x) l.trilho.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+        if (l.angulo !== angulo) l.el.style.transform = `skewX(${angulo}deg)`;
+        l.x = x;
+        l.angulo = angulo;
+      }
+    } else {
+      inclinacao = 0;
     }
 
     // barra de progresso
     if (barra) barra.style.transform = `scaleX(${limitar(yReal / Math.max(1, alturaDoc - vh), 0, 1).toFixed(4)})`;
 
-    requestAnimationFrame(quadro);
+    // Loop sob demanda: mantém rAF ativo apenas enquanto há rolagem, transição de cena,
+    // amortecimento de ponteiro ou inclinação da faixa em curso (zero CPU em repouso).
+    const precisaContinuar =
+      Math.abs(yReal - yLiso) >= 0.05 ||
+      Math.abs(velocidade) >= 0.05 ||
+      retornoMouse !== null ||
+      Math.abs(mxAlvo - mx) >= 0.0005 ||
+      Math.abs(myAlvo - my) >= 0.0005 ||
+      Math.abs(mxAlvo - mxMed) >= 0.0005 ||
+      Math.abs(myAlvo - myMed) >= 0.0005 ||
+      Math.abs(mxAlvo - mxLonge) >= 0.0005 ||
+      Math.abs(myAlvo - myLonge) >= 0.0005 ||
+      Math.abs(jxAlvo - jx) >= 0.0005 ||
+      Math.abs(jyAlvo - jy) >= 0.0005 ||
+      Math.abs(jAtivoAlvo - jAtivo) >= 0.0005 ||
+      Math.abs(luzAlvo - luzForca) >= 0.0005 ||
+      Math.abs(inclinacao) >= 0.005 ||
+      transicaoCena !== null ||
+      animNarrativa !== null;
+    if (precisaContinuar) rafId = requestAnimationFrame(quadro);
   }
-  requestAnimationFrame(quadro);
+  solicitarQuadro();
 })();

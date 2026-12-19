@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Política de privacidade — Otimizador VencerDigital</title>
-  <meta name="description" content="Dados do Otimizador VencerDigital, contagem de uso, feedback e informações sobre o login Google.">
+  <meta name="description" content="O que o Otimizador VencerDigital envia, o que nunca envia e como desligar a contagem anônima de uso.">
   <link rel="stylesheet" href="fontes/fontes.css">
   <link rel="stylesheet" href="estilo.css">
   <link rel="icon" href="img/logo-vd.svg">
@@ -29,12 +29,20 @@
     .priv-tabela th { background: var(--nuvem); font-weight: 800; }
     .priv-tabela code { font: 500 13px var(--mao); word-break: break-all; }
     .priv-voltar { margin-top: 48px; }
-  </style>
+  .priv { box-sizing: border-box; width: min(100%, 920px); max-width:none; padding-inline:clamp(20px,6vw,72px); }
+.priv p,.priv li,.priv td { line-height:1.65; overflow-wrap:anywhere; }
+.priv .priv-resumo p { color:inherit; }
+.priv-amostra { display:inline-block; font-weight:700; color:var(--escuro); background:#70e3f0; padding:5px 12px; border-radius:18px; margin-top:16px; }
+.priv a:focus-visible { outline:3px solid currentColor; outline-offset:4px; }
+.priv .atalhos { display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px; }
+.priv h2 {scroll-margin-top:106px;}
+@media(max-width:580px){.priv-tabela th,.priv-tabela td{font-size:14px;padding:9px 7px;} .priv-tabela {table-layout:fixed;} .priv-topo{padding-top:115px;} .priv .priv-resumo{padding:18px;} }
+</style>
 </head>
 <body>
 
 <nav class="menu rolou" aria-label="Principal">
-  <a class="marca" href="./"><img src="img/logo-vd.svg" alt="">VencerDigital</a>
+  <a class="marca" href="./"><img src="img/vencer-digital-horizontal.svg" alt="VencerDigital" width="1952" height="393"></a>
   <div class="menu-links">
     <a href="./#linha">Recursos</a>
     <a href="./#galeria">Telas</a>
@@ -44,21 +52,16 @@
 
 <header class="priv-topo">
   <h1 class="titulo">Política de <em>privacidade</em></h1>
-  <p>O que o Otimizador VencerDigital envia, o que nunca envia e como desligar. Última atualização: 19/12/2026. A seção sobre o login Google descreve o que se aplica quando o novo sistema de avaliações for ativado.</p>
-</header>
-
-<main class="priv">
-
-  <div class="priv-resumo">
-    <p>Em resumo: tudo o que o Otimizador mede, ajusta e guarda fica no seu PC.</p>
-    <p>Só duas coisas saem dele: a <b>contagem anônima de uso</b>, que vem ligada e você pode desligar, e a <b>opinião que você escrever</b>, só quando você clicar em Enviar. Não vendemos dados, não mostramos anúncios e não usamos nada para traçar seu perfil.</p>
-  </div>
-
+  <span class="priv-amostra">Prévia para revisão · 18/12/2026</span>
+  <p>Saiba como funcionam a contagem de uso, as mensagens privadas e as avaliações que você escolhe publicar. A política vigente continua valendo até o lançamento do feedback integrado.</p>
+</header><main class="priv">
+<div class="priv-resumo"><p><b>Você pode usar o Otimizador sem criar uma conta.</b> A nota do seu PC, os diagnósticos, as configurações e as métricas dos jogos ficam no computador. A mensagem que você envia à equipe começa privada.</p><p>Para aparecer no site, uma avaliação precisa de sua autorização. O contato informado para resposta não entra na página pública.</p></div>
+<nav class="atalhos" aria-label="Nesta política"><a href="#uso">Contagem de uso</a><a href="#mensagens">Mensagens</a><a href="#publicacao">Publicação</a><a href="#prazos">Prazos</a><a href="#direitos">Seus direitos</a></nav>
   <h2>Quem cuida dos seus dados</h2>
   <p>O Otimizador VencerDigital é feito pela Vencer Digital, marca de Carlos Eduardo Campos de Araújo, que é o responsável pelos dados descritos aqui. Para qualquer assunto de privacidade, escreva para <a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a>.</p>
 
-  <h2>Contagem anônima de uso</h2>
-  <p>Uma vez por dia, o app envia três informações. O servidor anota o dia em que recebeu.</p>
+  <h2 id="uso">Contagem anônima de uso</h2>
+  <p>A contagem vem ligada. Enquanto ela estiver ativa, o app envia até uma vez por dia as três informações abaixo. O servidor anota o dia em que recebeu.</p>
   <table class="priv-tabela">
     <thead><tr><th>O que vai</th><th>Exemplo</th><th>Para quê</th></tr></thead>
     <tbody>
@@ -72,76 +75,34 @@
   <p><b>Quando:</b> no máximo uma vez por dia, nunca durante um jogo com o Modo Jogo ativo. Se a internet falhar, o app tenta no dia seguinte.</p>
   <p><b>Como desligar:</b> abra <b>Sobre → Preferências</b> e desligue <b>Contagem anônima de uso</b>. Ao desligar, o app pede ao servidor para apagar os registros daquele código e apaga o código do seu PC.</p>
 
-  <h2>Opinião</h2>
-  <p><b>O que é enviado:</b> a nota de 1 a 5, o texto que você escrever, a versão do Otimizador e se o Windows é 10 ou 11. O código da contagem não vai junto.</p>
-  <p><b>Contato, só se você pedir:</b> o campo de WhatsApp ou e-mail só aparece se você marcar <b>Quero resposta</b>. Usamos esse contato só para responder aquela opinião.</p>
-  <p><b>Base legal:</b> legítimo interesse para a opinião, e o seu consentimento para o contato. Você pode retirar o consentimento a qualquer hora pelo e-mail de privacidade, e apagamos o contato.</p>
-  <p>Não escreva senhas, documentos ou dados de outras pessoas na opinião.</p>
 
-  <h2 id="google">Login Google no site</h2>
-  <p>O novo sistema de avaliações do Otimizador usa o login Google para identificar a conta no site, mostrar o histórico associado a ela e permitir que a pessoa gerencie a própria avaliação. Esta seção se aplica quando o recurso estiver ativo no site. O login é opcional para enviar um feedback privado e consultar o envio por comprovante.</p>
-  <p>Ao escolher <b>Entrar com Google</b>, o navegador abre o Google para você autorizar o acesso à identidade e ao perfil básico. O servidor usa a resposta para confirmar o login. Ele guarda o identificador fornecido pelo Google, junto com o identificador do provedor, para reconhecer a conta nos próximos acessos. O serviço não guarda a foto, o nome do perfil, o e-mail nem os tokens do Google. O aplicativo Windows não recebe os tokens. A informação de autenticação recente, quando fornecida pelo Google, é usada para confirmar ações como excluir a conta.</p>
-  <p>O nome exibido com uma avaliação é escolhido por você. O conteúdo da avaliação e o nome só são divulgados no site se você autorizar a publicação e a avaliação passar pela moderação. Quando o envio começa no aplicativo Windows, há também uma confirmação no aplicativo. Esses dados não são vendidos, usados para anúncios ou enviados a terceiros para esses fins. O registro da conta fica na hospedagem do Otimizador e pode ser excluído pelo fluxo de <b>Minha conta</b> quando disponível, ou solicitado pelo e-mail de privacidade abaixo. Quando você usa o login, o Google recebe a solicitação de autenticação conforme sua <a href="https://policies.google.com/privacy?hl=pt-BR">política de privacidade</a>.</p>
-
-  <h2>O que nunca coletamos do seu PC</h2>
-  <ul>
-    <li>Nome do PC, nome do usuário, e-mail ou conta da Microsoft.</li>
-    <li>Número de série, endereço da placa de rede ou qualquer identificação do hardware.</li>
-    <li>Processador, placa de vídeo, memória, discos e demais peças.</li>
-    <li>Jogos e programas instalados, FPS, ping, DNS e testes de rede.</li>
-    <li>Resultados do diagnóstico, da Estabilidade e da Saúde do PC.</li>
-    <li>Ajustes aplicados, backups e histórico.</li>
-    <li>Localização.</li>
-  </ul>
-
-  <h2>Endereço IP</h2>
-  <p>Como qualquer site, o servidor vê o endereço IP de quem envia. Não gravamos o IP junto com a contagem nem com a opinião. A Hostinger guarda os registros de acesso do site, com o IP, por até 7 dias, só para segurança e funcionamento do servidor. Depois disso eles expiram.</p>
-
-  <h2>Onde os dados ficam e quem tem acesso</h2>
-  <p>Os dados ficam na hospedagem da Hostinger, contratada pela Vencer Digital, em servidores em São Paulo, no Brasil. Os e-mails enviados para privacidade@vencerdigital.com.br ficam no serviço de e-mail da Hostinger, em data centers na França e na Alemanha. A Hostinger só guarda os dados para nós e não os usa para nada mais. O acesso ao painel é restrito a quem administra ou modera o serviço, conforme a função. Para o login Google, veja a seção acima.</p>
-
-  <h2>Por quanto tempo</h2>
-  <p>Os registros da contagem e as opiniões são apagados 13 meses depois de recebidos. Podemos manter totais por mês, como "120 PCs ativos em março", que não têm código nem identificam ninguém.</p>
-
-  <h2>Seus direitos</h2>
-  <p>Pela LGPD, você pode pedir para confirmar se temos dados seus, acessá-los, corrigi-los, apagá-los ou se opor ao uso.</p>
-  <ul>
-    <li><b>Contagem:</b> desligar a chave já apaga os registros do seu código. Para um pedido por e-mail, mande o código que aparece em <b>Sobre</b>, porque é a única forma de encontrar seus registros. Nós não sabemos quem é dono de cada código.</li>
-    <li><b>Opinião com contato:</b> escreva para o e-mail de privacidade com o contato que você usou.</li>
-  </ul>
-  <p>Respondemos em até 15 dias. Se não ficar satisfeito, você pode reclamar na Autoridade Nacional de Proteção de Dados (<a href="https://www.gov.br/anpd" target="_blank" rel="noopener">ANPD</a>).</p>
-
-  <h2>Menores de idade</h2>
-  <p>O Otimizador não pede dados de identificação. Menores de 18 anos só devem preencher o contato na opinião com a autorização de um responsável.</p>
-
-  <h2>Segurança</h2>
-  <p>Todos os envios usam conexão criptografada (HTTPS). O servidor só aceita os campos descritos aqui e recusa qualquer outro. O autoteste do app confere isso antes de cada versão ser publicada.</p>
-
-  <h2>Mudanças nesta política</h2>
-  <p>Se esta política mudar, a data no topo muda, e o aviso aparece em <b>Sobre → Novidades</b> na versão seguinte do app. Uma mudança que colete algo novo só vale depois desse aviso.</p>
-
-  <h2>Contato</h2>
-  <p><a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a></p>
-
-  <p>Consulte também os <a href="./termos.html">Termos de uso</a>.</p>
-  <p class="priv-voltar"><a class="botao botao-escuro" href="./">Voltar ao site</a></p>
-</main>
-
-<footer class="rodape">
-  <div class="rodape-colunas">
-    <div>
-      <p class="marca"><img src="img/logo-vd.svg" alt="" style="width:28px;height:28px;margin-right:10px">VencerDigital</p>
-      <p>Deixa o PC que você já tem mais rápido. De graça, e sem mexer no que você não mandou.</p>
-    </div>
-    <div>
-      <h3>Fale com a gente</h3>
-      <a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a>
-      <a href="https://www.vencerdigital.com.br" target="_blank" rel="noopener">vencerdigital.com.br</a>
-      <a href="https://wa.me/5577991290375" target="_blank" rel="noopener">WhatsApp (77) 99129-0375</a>
-    </div>
-  </div>
-  <div class="rodape-palavra" aria-hidden="true">VENCER</div>
-</footer>
-
-</body>
-</html>
+<h2 id="mensagens">Mensagens à equipe</h2>
+<p>Você pode avaliar o aplicativo, sugerir uma melhoria, informar um problema, fazer uma reclamação ou deixar um elogio. A nota de uma a cinco estrelas é obrigatória apenas na avaliação. Nos demais tipos, escreva uma mensagem. O aplicativo também envia a versão instalada e se o Windows é 10 ou 11. O código de contagem fica separado.</p>
+<p>Usamos a mensagem para prestar atendimento e melhorar o Otimizador. Se quiser uma resposta por e-mail ou WhatsApp, marque <b>Quero resposta</b>. O contato é opcional, fica cifrado no servidor e é usado com sua autorização para atender ao pedido. Você pode retirar essa autorização pelo canal de privacidade.</p>
+<p>Evite dados pessoais, documentos, senhas e informações de terceiros no comentário. Menores de idade devem pedir ajuda a um responsável antes de fornecer contato, usar login social ou autorizar publicação.</p>
+<p><b>No aplicativo</b>, abra Sobre → Fale conosco → Minhas mensagens. O histórico local e os comprovantes ficam protegidos pela conta do Windows. Se o envio ficar sem confirmação, o aplicativo poderá tentar novamente por até sete dias. Depois, você decide se quer descartar ou criar outro envio. Remover uma cópia local não apaga o registro do servidor.</p>
+<p><b>No site</b>, guarde o comprovante mostrado após um envio sem login. Quem tiver esse código poderá consultar e, se a mensagem ainda for anônima, excluir o registro. Use-o em <a href="/acompanhar/">Acompanhar envio</a>. O site não o salva para a próxima visita. Nunca envie o comprovante por e-mail.</p>
+<h2 id="publicacao">O que pode aparecer em público</h2>
+<p>Só avaliações autorizadas e aprovadas na moderação entram na lista e na média. A nota, o nome público escolhido, a data, o comentário autorizado, a origem declarada, a versão informada do aplicativo e a resposta pública da equipe podem ser exibidos. Se o comentário contiver dados pessoais ou violar as regras, ele pode ficar oculto. Respostas privadas e contatos não são exibidos.</p>
+<p>Quando você inicia a publicação pelo aplicativo, o site só mostra a prévia após você confirmar o número do navegador. Depois do login e da autorização no site, confira no aplicativo o nome e a eventual substituição de uma avaliação anterior. Só o último aceite envia a avaliação para moderação. Cancelar essa etapa mantém a mensagem privada.</p>
+<p>Use <a href="/minha-conta/">Minha conta</a> para administrar a avaliação. Ao retirá-la, ela sai da lista e da média. Depois de vinculada à conta, a avaliação permanece disponível para leitura no app, mas o comprovante perde a permissão de excluí-la. As opiniões antigas enviadas pela versão 2.2.9 continuam privadas.</p>
+<h2>Login, cookies e proteção contra abuso</h2>
+<h3 id="google">Login Google no site</h3>
+<p>Ao entrar com o Google, você é direcionado ao provedor. O site solicita identificação e perfil básico e guarda o identificador da conta e do provedor para reconhecer você. O nome público é escolhido por você. O serviço de feedback não guarda a foto, o nome do perfil ou o e-mail do Google. O aplicativo não recebe os tokens de login.</p>
+<p>O site usa um cookie necessário para a sessão, a confirmação do navegador e a proteção dos formulários. A sessão pode durar até 30 dias e expira após sete dias sem uso. Você pode encerrá-la em Minha conta.</p>
+<p>Para limitar envios abusivos, o serviço transforma o endereço de conexão, ou um prefixo no IPv6, em um código temporário com chave diária. Esse código é um dado pseudonimizado e tem prazo máximo de 48 horas. O endereço não é gravado como campo do feedback. Registros técnicos da hospedagem são separados.</p>
+<h2>Quem tem acesso</h2>
+<p>O acesso interno segue as permissões de atendimento, moderação e administração. A hospedagem e o correio são fornecidos pela Hostinger. Ao escolher o login Google ou um canal de contato externo, você também utiliza o serviço do respectivo provedor, que pode tratar dados em outros países. A Vencer Digital não vende os dados nem usa essas informações para publicidade.</p>
+<h2 id="prazos">Por quanto tempo</h2>
+<ul><li><b>Contagem e avaliações privadas</b> ficam por 13 meses desde o recebimento. Outros tipos de mensagem ficam por 13 meses a partir da última atualização do atendimento.</li>
+<li><b>Contato</b> fica por até 90 dias depois de encerrar o atendimento, limitado a 13 meses desde o envio.</li>
+<li><b>Avaliação pública</b> fica enquanto ativa. Ao retirá-la, começa o prazo de 30 dias para exclusão. A rotina de manutenção também retira avaliações de contas sem acesso por 24 meses. Uma avaliação substituída e versões anteriores ficam por até 90 dias.</li>
+<li><b>Respostas</b> acompanham a mensagem. O registro de autorização pode ser mantido por dois anos depois da revogação. Registros de auditoria administrativa têm prazo de dois anos.</li>
+<li><b>Rascunhos</b> são removidos pela manutenção após 24 horas do encerramento ou da expiração. As chaves que evitam envios duplicados duram oito dias.</li>
+<li><b>Cópias de segurança do serviço</b> têm ciclo previsto de 14 dias na hospedagem. A equipe mantém até quatro pacotes externos cifrados. A recuperação deve respeitar as exclusões já solicitadas.</li></ul>
+<h2 id="direitos">Seus direitos</h2>
+<p>Você pode solicitar confirmação do tratamento, acesso, correção, informações sobre compartilhamento e, quando aplicável, exclusão, oposição, portabilidade e revogação do consentimento. Para apagar sua conta, use Minha conta e confira a opção de excluir também as mensagens.</p>
+<p>Escreva para <a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a> e indique se o pedido envolve contagem, mensagem ou conta. Podemos solicitar informações mínimas para localizar o registro e confirmar sua identidade. Não envie senhas nem códigos de acesso. Você também pode consultar a <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados-1/direito-dos-titulares">orientação da ANPD</a>.</p>
+<p class="priv-voltar"><a class="botao botao-escuro" href="./">Voltar ao site</a></p></main>
+<footer class="rodape"><div class="rodape-colunas"><div><div class="rodape-marca"><img src="img/vencer-digital-rodape.svg" alt="Vencer Digital" width="2013" height="429"></div></div><div><h3>O Otimizador</h3><a href="/avaliacoes/">Avaliações</a><a href="/acompanhar/">Acompanhar envio</a></div><div><h3>Privacidade</h3><a href="/termos.html">Termos de uso</a><a href="mailto:privacidade@vencerdigital.com.br">privacidade@vencerdigital.com.br</a></div></div></footer>
+</body></html>
