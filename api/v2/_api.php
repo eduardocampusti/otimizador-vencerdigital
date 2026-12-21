@@ -51,6 +51,7 @@ final class Api {
             ['DELETE', '#^/avaliacoes/minha$#', 'minhaRetirar', '/avaliacoes/minha'],
             ['GET', "#^/avaliacoes/$fb$#", 'avaliacao', '/avaliacoes/{id}'],
             ['POST', '#^/avaliacoes$#', 'avaliar', '/avaliacoes'],
+            ['GET', '#^/saude$#', 'saude', '/saude'],
             ['GET', '#^/regras$#', 'regras', '/regras'],
             ['GET', '#^/provedores$#', 'provedores', '/provedores'],
             ['GET', '#^/sessao$#', 'sessaoVer', '/sessao'],
@@ -292,6 +293,10 @@ final class Api {
             $f = $this->fb()->umaPublica($id) ?? throw new ErroHttp('nao_encontrado');
             return $this->avaliacaoPublica($f);
         }, "uma|$id");
+    }
+
+    private function saude(): Resposta {
+        return Resposta::ok(['api' => 2]);
     }
 
     private function regras(Pedido $p): Resposta {
