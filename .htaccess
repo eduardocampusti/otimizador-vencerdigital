@@ -29,3 +29,7 @@ RedirectMatch 404 /\.(git|hostinger)
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
+
+<Files "error_log">
+  Require all denied
+</Files>
