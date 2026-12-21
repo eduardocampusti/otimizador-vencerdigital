@@ -57,8 +57,9 @@ final class Limites {
         // criar e recriar (descarte efetivo a cada 7 dias: o arquivo é apagado, não só esvaziado) sob trava,
         // para dois processos nunca criarem ou apagarem o arquivo ao mesmo tempo
         $tr = fopen("$arq.lock", 'c');
-        if ($tr === false || !flock($tr, LOCK_EX)) throw new ErroFeedback('ocupado', 'Trava dos limites');
+        if ($tr === false) throw new ErroFeedback('ocupado', 'Trava dos limites');
         try {
+            if (!chmod("$arq.lock", 0600) || !flock($tr, LOCK_EX)) throw new ErroFeedback('ocupado', 'Trava dos limites');
             $criado = @file_get_contents("$arq.criado");
             if (is_file($arq) && ($criado === false || $criado < U::data($this->relogio->agora()->sub(new \DateInterval('P7D'))))) {
                 $falhas = [];
@@ -73,7 +74,9 @@ final class Limites {
                 $p->exec('PRAGMA journal_mode = WAL'); $p->exec('PRAGMA secure_delete = ON');
                 $p->exec('CREATE TABLE limites (chave TEXT PRIMARY KEY, contagem INTEGER NOT NULL, fim_janela TEXT NOT NULL, apagar_em TEXT NOT NULL)');
                 @chmod($arq, 0600);
-                file_put_contents("$arq.criado", U::agora($this->relogio));
+                if (file_put_contents("$arq.criado", U::agora($this->relogio)) === false || !chmod("$arq.criado", 0600)) {
+                    throw new ErroFeedback('erro_interno', 'Não gravou o marcador privado dos limites');
+                }
             }
             $p->exec('PRAGMA secure_delete = ON');
         } finally { flock($tr, LOCK_UN); fclose($tr); }
@@ -182,7 +185,8 @@ final class Limites {
         }
         $p->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetchAll();
         $this->registrarFalhas('chaves_limite', $falhas);
-        @file_put_contents($this->dados . '/limites.sqlite.limpeza', U::data($agora));
+        $marcador = $this->dados . '/limites.sqlite.limpeza';
+        if (@file_put_contents($marcador, U::data($agora)) !== false) @chmod($marcador, 0600);
         return ['linhas' => $st->rowCount(), 'chaves' => $chaves, 'falhas' => $falhas];
     }
 
