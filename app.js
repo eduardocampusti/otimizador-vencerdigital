@@ -56,6 +56,7 @@
   const linksMenu = $$(".menu-links a");
   if (menu) {
     const secoesMenu = linksMenu
+      .filter((a) => a.getAttribute("href").startsWith("#")) // o Blog é outra página, não uma seção
       .map((a) => ({ a, el: $(a.getAttribute("href")) }))
       .filter((s) => s.el);
     // A ordem visual dos links é diferente da ordem das seções na página.
