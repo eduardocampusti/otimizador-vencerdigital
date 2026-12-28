@@ -783,7 +783,7 @@
   // A cena é local. Nunca aciona o trocador de pilar nem o plano de otimização.
   // Transições entre telas são acionadas por limiares de progresso com histerese
   // e executadas com duração curta no mesmo loop de rAF, garantindo que nenhuma
-  // captura ou a gaveta de Diagnóstico permaneça misturada ou semiaberta em repouso.
+  // captura permaneça misturada em repouso.
   const moldura = viajante && $(".moldura", viajante);
   const fundo = $(".fundo-cenas");
   const legenda = $(".legenda-cena");
@@ -859,8 +859,6 @@
   ];
   const DURACAO_TROCA = 220;
   const DURACAO_TEXTO = 190;
-  const DURACAO_GAVETA_ABRIR = 250;
-  const DURACAO_GAVETA_FECHAR = 220;
   const DURACAO_NARR_SAIR = 180;
   const DURACAO_NARR_ENTRAR = 310;
   const DESLOC_NARR_LATERAL = 26;
@@ -898,13 +896,17 @@
   };
 
   const fotos = new Map();
+  // O "?v=" das telas no index.html vale também para as que este script carrega: sem ele, o navegador mostraria as antigas por 30 dias.
+  let marcaDasTelas = "";
   const sequencia = moldura && fundo && legenda && "decode" in Image.prototype &&
     Array.prototype.findLastIndex &&
     CSS.supports("color", "color-mix(in srgb, red, blue)") &&
     CSS.supports("mask-image", "linear-gradient(black, transparent)") && !navigator.connection?.saveData;
   if (sequencia) {
     for (const img of $$(".produto", moldura)) {
-      const nome = img.getAttribute("src").split("/").pop().replace(".webp", "");
+      const [arquivo, marca] = img.getAttribute("src").split("/").pop().split("?");
+      const nome = arquivo.replace(".webp", "");
+      if (marca) marcaDasTelas = "?" + marca;
       img.dataset.foto = nome;
       fotos.set(nome, { img, nome });
     }
@@ -923,7 +925,7 @@
   function preparar(f) {
     if (!f || f.estado) return;
     f.estado = "carregando";
-    if (!f.img.hasAttribute("src")) f.img.src = "img/telas/" + f.nome + ".webp";
+    if (!f.img.hasAttribute("src")) f.img.src = "img/telas/" + f.nome + ".webp" + marcaDasTelas;
     f.img.decode().then(() => {
       f.estado = "pronta";
     }, () => {
@@ -1136,10 +1138,8 @@
 
   function limparTransicaoCss() {
     if (!moldura) return;
-    moldura.classList.remove("abrindo-verificacoes");
     moldura.style.setProperty("--base-op", "1");
     moldura.style.setProperty("--mistura", "0");
-    moldura.style.removeProperty("--corte");
   }
 
   function encerrarCena() {
@@ -1225,28 +1225,6 @@
     const textoDe = legenda.textContent || "";
     const textoPara = cenas[paraIdx]?.texto || "";
 
-    const abrirGaveta = fotoDe.nome === "inicio" && fotoPara.nome === "diagnostico-verificacoes";
-    const fecharGaveta = fotoDe.nome === "diagnostico-verificacoes" && fotoPara.nome === "inicio";
-
-    if (abrirGaveta || fecharGaveta) {
-      transicaoCena = {
-        tipo: "gaveta",
-        deIdx: abrirGaveta ? deIdx : paraIdx,
-        paraIdx: abrirGaveta ? paraIdx : deIdx,
-        fotoBase: abrirGaveta ? fotoDe : fotoPara,
-        fotoSobre: abrirGaveta ? fotoPara : fotoDe,
-        coresA: abrirGaveta ? coresDe : coresPara,
-        coresB: abrirGaveta ? coresPara : coresDe,
-        textoA: abrirGaveta ? textoDe : textoPara,
-        textoB: abrirGaveta ? textoPara : textoDe,
-        progresso: abrirGaveta ? 0 : 1,
-        alvo: abrirGaveta ? 1 : 0,
-        duracao: abrirGaveta ? DURACAO_GAVETA_ABRIR : DURACAO_GAVETA_FECHAR,
-        ultimoTempo: agora,
-      };
-      return true;
-    }
-
     const mesmaFoto = fotoDe === fotoPara;
     transicaoCena = {
       tipo: mesmaFoto ? "texto" : "troca",
@@ -1287,16 +1265,8 @@
       fundo.style.setProperty("--tom", rgbCss(cor0));
       fundo.style.setProperty("--luz", rgbCss(cor1));
 
-      if (tr.tipo === "gaveta") {
+      if (tr.tipo === "troca") {
         camadas(tr.fotoBase, tr.fotoSobre);
-        moldura.classList.add("abrindo-verificacoes");
-        moldura.style.setProperty("--base-op", "1");
-        moldura.style.setProperty("--corte", (100 - 40.6875 * e).toFixed(4) + "%");
-        moldura.style.setProperty("--mistura", suave(e).toFixed(5));
-        atualizarZoomFoco(p, true);
-      } else if (tr.tipo === "troca") {
-        camadas(tr.fotoBase, tr.fotoSobre);
-        moldura.classList.remove("abrindo-verificacoes");
         // Troca limpa sobre a superfície escura do app: reduz a captura anterior
         // antes de consolidar a próxima, evitando textos duplos ou fantasmas.
         const baseOp = u < 0.56 ? 1 - suave(u / 0.56) : 0;
@@ -1413,9 +1383,6 @@
         if (alvoIdx === (tr.alvo === 1 ? tr.deIdx : tr.paraIdx)) {
           // Reversão no meio da transição: inverte continuamente do ponto visual atual, sem saltos.
           tr.alvo = tr.alvo === 1 ? 0 : 1;
-          if (tr.tipo === "gaveta") {
-            tr.duracao = tr.alvo === 1 ? DURACAO_GAVETA_ABRIR : DURACAO_GAVETA_FECHAR;
-          }
           tr.ultimoTempo = agora;
           cenaPendente = null;
         } else {

@@ -357,20 +357,6 @@ html:not(.js) .flutuantes.ativo .flut,
 .em-cena .moldura .base-cena, .em-cena .moldura .fusao { display: block; }
 .em-cena .moldura .base-cena { opacity: var(--base-op, 1); }
 .em-cena .moldura .fusao { z-index: 1; opacity: var(--mistura); }
-.em-cena .abrindo-verificacoes .base-cena { opacity: 1; }
-.em-cena .abrindo-verificacoes .fusao {
-  opacity: 1;
-  mask-image: linear-gradient(to right, rgb(0 0 0 / var(--mistura)) 59.3125%,
-    transparent 59.3125% var(--corte), black var(--corte));
-}
-/* Prolonga o escurecimento do painel até a borda móvel da gaveta. */
-.em-cena .abrindo-verificacoes::after {
-  content: "";
-  position: absolute;
-  inset: 0 calc(100% - var(--corte)) 0 59.3125%;
-  background: rgb(9 13 17 / 70%);
-  opacity: var(--mistura);
-}
 
 .topo-texto { position: absolute; z-index: 5; left: var(--margem-topo); bottom: clamp(92px, 14.5vh, 168px); width: var(--lateral); min-width: 220px; max-width: 390px; container-type: inline-size; translate: calc(var(--h) * var(--desloc-x) * -1) calc(var(--h) * -12px); }
 .rotulo { width: fit-content; font: 800 12.5px/1 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .86); margin-bottom: 12px; }

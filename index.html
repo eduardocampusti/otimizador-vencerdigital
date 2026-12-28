@@ -29,7 +29,7 @@
     "description": "Otimizador de computador e de jogos para Windows. Nota de saúde do PC, Modo Jogo com FPS ao vivo, ping dos games e DNS. Grátis e 100% reversível.",
     "url": "https://otimizador.vencerdigital.com.br/",
     "image": "https://otimizador.vencerdigital.com.br/img/favicon-512.png",
-    "softwareVersion": "2.3.0",
+    "softwareVersion": "2.12.2",
     "inLanguage": "pt-BR",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
     "publisher": { "@type": "Organization", "name": "Vencer Digital", "url": "https://www.vencerdigital.com.br" }
@@ -38,14 +38,14 @@
   <script>document.documentElement.classList.add("js");</script>
   <link rel="preload" as="font" type="font/woff2" href="fontes/rubik-latin-900-italic.woff2" crossorigin>
   <link rel="stylesheet" href="fontes/fontes.css">
-  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="estilo.css?v=2.12.2">
   <link rel="stylesheet" href="css/feedback.css">
   <link rel="icon" type="image/svg+xml" href="img/favicon-vd.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="img/favicon-512.png">
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
-  <link rel="preload" as="image" href="img/telas/inicio.webp">
+  <link rel="preload" as="image" href="img/telas/inicio.webp?v=2.12.2">
 </head>
 <body>
 
@@ -110,9 +110,9 @@
     <div class="trilho-janela">
       <div class="viajante" id="viajante">
         <div class="moldura">
-          <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="Tela Início do Otimizador: nota de saúde do PC e medidores ao vivo">
-          <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="Tela Modo Jogo do Otimizador: FPS ao vivo">
-          <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="Tela Rede do Otimizador: ping do jogo e comparação de DNS">
+          <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp?v=2.12.2" alt="Tela Início do Otimizador: nota de saúde, perfil aplicado e configuração do PC">
+          <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt="Tela Modo Jogo do Otimizador: FPS, processador e placa de vídeo ao vivo">
+          <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp?v=2.12.2" alt="Tela Rede do Otimizador: comparação de seis provedores de DNS">
         </div>
       </div>
     </div>
@@ -145,9 +145,9 @@
     <button class="pausa-topo" type="button" aria-label="Pausar animações automáticas" title="Pausar animações automáticas" hidden></button>
     <!-- cada botão muda o "mundo" de cor -->
     <div class="trocador" role="group" aria-label="Trocar o pilar em destaque">
-      <button type="button" data-v="1" data-cor="#123C8C" data-cor-luz="#2E7BE0" data-acento-pilar="#22D3EE" aria-pressed="true"><span class="trocador-thumb"><img src="img/telas/inicio.webp" alt=""></span><span class="trocador-nome">Desempenho</span></button>
-      <button type="button" data-v="2" data-cor="#4C1D95" data-cor-luz="#8A5CF6" data-acento-pilar="#C4B5FD" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/jogos-modo-jogo.webp" alt=""></span><span class="trocador-nome">Jogos</span></button>
-      <button type="button" data-v="3" data-cor="#0B5A6E" data-cor-luz="#22D3EE" data-acento-pilar="#67E8F9" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/rede-dns.webp" alt=""></span><span class="trocador-nome">Rede</span></button>
+      <button type="button" data-v="1" data-cor="#123C8C" data-cor-luz="#2E7BE0" data-acento-pilar="#22D3EE" aria-pressed="true"><span class="trocador-thumb"><img src="img/telas/inicio.webp?v=2.12.2" alt=""></span><span class="trocador-nome">Desempenho</span></button>
+      <button type="button" data-v="2" data-cor="#4C1D95" data-cor-luz="#8A5CF6" data-acento-pilar="#C4B5FD" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt=""></span><span class="trocador-nome">Jogos</span></button>
+      <button type="button" data-v="3" data-cor="#0B5A6E" data-cor-luz="#22D3EE" data-acento-pilar="#67E8F9" aria-pressed="false"><span class="trocador-thumb"><img src="img/telas/rede-dns.webp?v=2.12.2" alt=""></span><span class="trocador-nome">Rede</span></button>
     </div>
   </div>
 </header>
@@ -171,9 +171,9 @@
 <!-- ============ CENA 2 — APRESENTAÇÃO ============ -->
 <section class="apresenta" id="apresenta" tabindex="-1" aria-labelledby="titulo-apresenta">
   <div class="parada" id="parada-1" data-rola>
-    <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp" alt="" loading="lazy">
-    <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp" alt="" loading="lazy">
-    <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp" alt="" loading="lazy">
+    <img class="produto ativo" data-v="1" data-inteiro src="img/telas/inicio.webp?v=2.12.2" alt="" loading="lazy">
+    <img class="produto" data-v="2" data-inteiro src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt="" loading="lazy">
+    <img class="produto" data-v="3" data-inteiro src="img/telas/rede-dns.webp?v=2.12.2" alt="" loading="lazy">
     <img class="em-volta e1" src="img/peca-velocidade.svg" alt="" loading="lazy" data-revela="crescer">
     <img class="em-volta e2" src="img/peca-escudo.svg" alt="" loading="lazy" data-revela="crescer" data-atraso="120">
   </div>
@@ -260,9 +260,9 @@
   <div class="monte-grade">
     <div class="monte-produto" data-rola>
       <div class="monte-zona" id="monte-zona" aria-hidden="true"></div>
-      <img class="ativo" data-v="1" src="img/telas/inicio.webp" alt="App do pilar Desempenho" data-inteiro loading="lazy">
-      <img data-v="2" src="img/telas/jogos-modo-jogo.webp" alt="App do pilar Jogos" data-inteiro loading="lazy">
-      <img data-v="3" src="img/telas/rede-dns.webp" alt="App do pilar Rede" data-inteiro loading="lazy">
+      <img class="ativo" data-v="1" src="img/telas/inicio.webp?v=2.12.2" alt="App do pilar Desempenho" data-inteiro loading="lazy">
+      <img data-v="2" src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt="App do pilar Jogos" data-inteiro loading="lazy">
+      <img data-v="3" src="img/telas/rede-dns.webp?v=2.12.2" alt="App do pilar Rede" data-inteiro loading="lazy">
     </div>
     <div class="monte-lado">
       <h2 class="titulo tinta" data-letras>Monte sua otimização</h2>
@@ -297,28 +297,47 @@
         </ul>
       </div>
       <div class="destaque-produto">
-        <img src="img/telas/otimizar-ajustes.webp" alt="Tela Otimizar · Ajustes, com selo de evidência em cada ajuste" data-inteiro loading="lazy" data-gira>
+        <img src="img/telas/otimizar-ajustes.webp?v=2.12.2" alt="Tela Otimizar · Ajustes, com selo de evidência em cada ajuste" data-inteiro loading="lazy" data-gira>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============ GALERIA — o app de verdade (15 telas reais) ============ -->
+<!-- ============ GALERIA — o app de verdade (22 telas da 2.12.2, com dados de exemplo) ============ -->
 <section class="galeria" id="galeria">
   <div class="galeria-topo">
     <h2 class="titulo" data-letras>O app <em>de verdade</em></h2>
-    <p class="mao" data-revela="surgir" data-atraso="200">15 telas capturadas do app real 2.2.8</p>
+    <p class="mao" data-revela="surgir" data-atraso="200">22 telas do app 2.12.2, com dados de exemplo</p>
   </div>
   <div class="galeria-grupos">
 
     <div class="galeria-grupo">
-      <h3>Início &amp; <em>Diagnóstico</em></h3>
-      <p class="sub">O painel do PC e a gaveta que explica a nota, mostra a configuração real e lê os erros do Windows em português claro.</p>
+      <h3>Início &amp; <em>Painel</em></h3>
+      <p class="sub">Com a sua confirmação uma única vez, o Automático escolhe o perfil e prepara o PC. O que ele muda fica no Histórico.</p>
       <div class="galeria-telas">
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/inicio.webp" alt="Tela Início" loading="lazy"><figcaption><b>Início</b><span>Nota de saúde 0–100 e uso ao vivo</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-verificacoes.webp" alt="Diagnóstico · Verificações" loading="lazy"><figcaption><b>Diagnóstico · Verificações</b><span>A nota explicada item por item</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-meu-pc.webp" alt="Diagnóstico · Meu PC" loading="lazy"><figcaption><b>Diagnóstico · Meu PC</b><span>Processador, vídeo, discos e cada pente de RAM</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-estabilidade.webp" alt="Diagnóstico · Estabilidade" loading="lazy"><figcaption><b>Diagnóstico · Estabilidade</b><span>Erros do Windows traduzidos</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/inicio.webp?v=2.12.2" alt="Tela Início: nota, perfil aplicado e peças do PC" loading="lazy"><figcaption><b>Início</b><span>Nota de saúde, perfil e um botão só</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/painel-completo.webp?v=2.12.2" alt="Tela Painel completo: nota, uso das peças e recomendações" loading="lazy"><figcaption><b>Painel completo</b><span>Uso ao vivo, evolução da nota e o que ajustar</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Tema <em>claro</em></h3>
+      <p class="sub">O app inteiro tem versão clara e escura. Escolha uma delas ou deixe acompanhar o Windows. A troca é na hora.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/inicio-claro.webp?v=2.12.2" alt="Tela Início no tema claro" loading="lazy"><figcaption><b>Início claro</b><span>A mesma nota, o mesmo botão</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/painel-claro.webp?v=2.12.2" alt="Tela Painel completo no tema claro" loading="lazy"><figcaption><b>Painel completo claro</b><span>Medidores e gráficos com cores próprias</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-modo-jogo-claro.webp?v=2.12.2" alt="Tela Modo Jogo no tema claro" loading="lazy"><figcaption><b>Modo Jogo claro</b><span>FPS, processador e placa de vídeo</span></figcaption></figure>
+      </div>
+    </div>
+
+    <div class="galeria-grupo">
+      <h3>Diagnóstico</h3>
+      <p class="sub">O que forma a nota, as peças do PC e os erros do Windows em português claro.</p>
+      <div class="galeria-telas">
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-verificacoes.webp?v=2.12.2" alt="Diagnóstico · Verificações" loading="lazy"><figcaption><b>Verificações</b><span>A nota explicada item por item</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-meu-pc.webp?v=2.12.2" alt="Diagnóstico · Meu PC" loading="lazy"><figcaption><b>Meu PC</b><span>Processador, vídeo, discos e cada pente de RAM</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-estabilidade.webp?v=2.12.2" alt="Diagnóstico · Estabilidade" loading="lazy"><figcaption><b>Estabilidade</b><span>Erros do Windows traduzidos</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/diagnostico-placa.webp?v=2.12.2" alt="Diagnóstico · Placa e sensores" loading="lazy"><figcaption><b>Placa e sensores</b><span>Temperaturas e driver, com a hora da leitura</span></figcaption></figure>
       </div>
     </div>
 
@@ -326,10 +345,11 @@
       <h3>Otimizar</h3>
       <p class="sub">Todos os ajustes num lugar só, com selo de evidência, e as limpezas que mostram o tamanho real antes de agir.</p>
       <div class="galeria-telas">
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-ajustes.webp" alt="Otimizar · Ajustes" loading="lazy"><figcaption><b>Ajustes</b><span>64 ajustes com selo de evidência</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-memoria.webp" alt="Otimizar · Memória" loading="lazy"><figcaption><b>Memória</b><span>Quem usa a RAM e liberação segura</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-armazenamento.webp" alt="Otimizar · Armazenamento" loading="lazy"><figcaption><b>Armazenamento</b><span>Espaço recuperável, mostrado antes</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-inicializacao.webp" alt="Otimizar · Inicialização" loading="lazy"><figcaption><b>Inicialização</b><span>O que abre junto com o Windows</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-ajustes.webp?v=2.12.2" alt="Otimizar · Ajustes" loading="lazy"><figcaption><b>Ajustes</b><span>63 ajustes, com selo de efeito nos de desempenho</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-memoria.webp?v=2.12.2" alt="Otimizar · Memória" loading="lazy"><figcaption><b>Memória</b><span>Quem usa a RAM e liberação segura</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-armazenamento.webp?v=2.12.2" alt="Otimizar · Armazenamento" loading="lazy"><figcaption><b>Armazenamento</b><span>Espaço recuperável, mostrado antes</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-inicializacao.webp?v=2.12.2" alt="Otimizar · Inicialização" loading="lazy"><figcaption><b>Inicialização</b><span>O que abre junto com o Windows</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/otimizar-energia.webp?v=2.12.2" alt="Otimizar · Energia e bateria" loading="lazy"><figcaption><b>Energia e bateria</b><span>Força na tomada, bateria protegida. Só em notebook</span></figcaption></figure>
       </div>
     </div>
 
@@ -337,27 +357,28 @@
       <h3>Jogos</h3>
       <p class="sub">Perfil gráfico por jogo, o Modo Jogo que prioriza a partida e o resumo do que mais limitou o desempenho.</p>
       <div class="galeria-telas">
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-biblioteca.webp" alt="Jogos · Biblioteca" loading="lazy"><figcaption><b>Biblioteca</b><span>17 jogos com perfil gráfico próprio</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-modo-jogo.webp" alt="Jogos · Modo Jogo" loading="lazy"><figcaption><b>Modo Jogo</b><span>Prioriza o jogo e mede o FPS</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-partidas.webp" alt="Jogos · Partidas" loading="lazy"><figcaption><b>Partidas</b><span>Resumo e o que limitou cada partida</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-biblioteca.webp?v=2.12.2" alt="Jogos · Biblioteca" loading="lazy"><figcaption><b>Biblioteca</b><span>17 jogos com perfil gráfico próprio</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt="Jogos · Modo Jogo" loading="lazy"><figcaption><b>Modo Jogo</b><span>Prioriza o jogo e mede o FPS</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/jogos-partidas.webp?v=2.12.2" alt="Jogos · Partidas" loading="lazy"><figcaption><b>Partidas</b><span>FPS, engasgos e o que limitou cada partida</span></figcaption></figure>
       </div>
     </div>
 
     <div class="galeria-grupo">
       <h3>Rede</h3>
-      <p class="sub">Medições reais de ping, perda e estabilidade, e a comparação de DNS com troca reversível.</p>
+      <p class="sub">Um teste mostra se a internet está boa para jogar e em que trecho está o problema. A troca de DNS pode ser desfeita.</p>
       <div class="galeria-telas">
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-conexao.webp" alt="Rede · Conexão" loading="lazy"><figcaption><b>Conexão</b><span>Ping, perda e estabilidade reais</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-dns.webp" alt="Rede · DNS" loading="lazy"><figcaption><b>DNS</b><span>Compara 6 provedores e troca com backup</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-conexao.webp?v=2.12.2" alt="Rede · Conexão" loading="lazy"><figcaption><b>Conexão</b><span>Do PC até a região do jogo, em um teste</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-rota.webp?v=2.12.2" alt="Rede · Rota e servidor" loading="lazy"><figcaption><b>Rota e servidor</b><span>Compara servidores, cabo e Wi-Fi</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/rede-dns.webp?v=2.12.2" alt="Rede · DNS" loading="lazy"><figcaption><b>DNS</b><span>Compara 6 provedores e troca com backup</span></figcaption></figure>
       </div>
     </div>
 
     <div class="galeria-grupo">
-      <h3>Histórico &amp; <em>Sobre</em></h3>
+      <h3>Histórico &amp; <em>Configurações</em></h3>
       <p class="sub">A linha do tempo de tudo o que o app fez, com Desfazer, e a tela de versão, novidades e contato.</p>
       <div class="galeria-telas">
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/historico.webp" alt="Histórico" loading="lazy"><figcaption><b>Histórico</b><span>Tudo que mudou, com Desfazer</span></figcaption></figure>
-        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/sobre.webp" alt="Sobre" loading="lazy"><figcaption><b>Sobre</b><span>Versão, novidades e contato</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/historico.webp?v=2.12.2" alt="Histórico" loading="lazy"><figcaption><b>Histórico</b><span>Tudo que mudou, com Desfazer</span></figcaption></figure>
+        <figure class="tela-card" data-revela="subir" data-rola><img src="img/telas/sobre.webp?v=2.12.2" alt="Configurações · Novidades" loading="lazy"><figcaption><b>Configurações</b><span>Versão, novidades e contato</span></figcaption></figure>
       </div>
     </div>
 
@@ -400,9 +421,9 @@
   <p class="selo-fecho" data-revela="surgir">Grátis · Windows 10 e 11</p>
   <h2 class="titulo" data-letras>Deixe seu PC <em>voar hoje</em></h2>
   <div class="fecho-produtos" data-rola>
-    <img src="img/telas/jogos-modo-jogo.webp" alt="Pilar Jogos" data-revela="subir" data-inteiro loading="lazy">
-    <img src="img/telas/inicio.webp" alt="Pilar Desempenho" data-revela="subir" data-atraso="140" data-inteiro loading="lazy">
-    <img src="img/telas/rede-dns.webp" alt="Pilar Rede" data-revela="subir" data-atraso="280" data-inteiro loading="lazy">
+    <img src="img/telas/jogos-modo-jogo.webp?v=2.12.2" alt="Pilar Jogos" data-revela="subir" data-inteiro loading="lazy">
+    <img src="img/telas/inicio.webp?v=2.12.2" alt="Pilar Desempenho" data-revela="subir" data-atraso="140" data-inteiro loading="lazy">
+    <img src="img/telas/rede-dns.webp?v=2.12.2" alt="Pilar Rede" data-revela="subir" data-atraso="280" data-inteiro loading="lazy">
   </div>
   <p class="fecho-selecao">Baixe, abra e veja a nota do seu PC em segundos. Sem instalar nada por trás.</p>
   <div class="fecho-acoes">
@@ -526,7 +547,7 @@
 
 <div class="recado" id="recado" role="status" aria-live="polite"></div>
 
-<script src="app.js" defer></script>
+<script src="app.js?v=2.12.2" defer></script>
 <script src="js/feedback-api.js" defer></script>
 <script src="js/avaliacoes-home.js" defer></script>
 </body>
