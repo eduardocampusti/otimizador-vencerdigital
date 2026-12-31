@@ -1,8 +1,8 @@
 {
-  "versao": "2.12.2",
-  "url": "https://github.com/eduardocampusti/otimizador-vencerdigital/releases/download/v2.12.2/Instalar-Otimizador-VencerDigital-2.12.2.exe",
-  "tamanho": 82223104,
-  "data": "2026-12-28T22:13:45Z",
-  "sha256": "ee116e553dd89fb83a66aa536036e37a979105e7a0bf210d26e2ed166022c4a2",
-  "notas": "Automático, tema claro, Rede completa, cuidado com a bateria e partidas mais claras"
+  "versao": "2.12.3",
+  "url": "https://github.com/eduardocampusti/otimizador-vencerdigital/releases/download/v2.12.3/Instalar-Otimizador-VencerDigital-2.12.3.exe",
+  "tamanho": 82229248,
+  "data": "2026-12-31T17:07:19Z",
+  "sha256": "82cc500925c860881baad6e9d3e98cd3ff59e2d289bacd99eb17a268adc7f631",
+  "notas": "Automático, tema claro, Rede completa, cuidado com a bateria, partidas mais claras e medidor de FPS que volta sozinho"
 }

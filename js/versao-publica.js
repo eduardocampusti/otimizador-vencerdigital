@@ -4,12 +4,12 @@
  *   1. O canal estável oficial é consultado em /releases/latest (somente
  *      publicações não-rascunho e não pré-lançamento).
  *   2. A versão comercial explicitamente aprovada pelo proprietário em
- *      POLITICA.aprovada (atualmente 2.12.2) é autorizada de forma nominal
+ *      POLITICA.aprovada (atualmente 2.12.3) é autorizada de forma nominal
  *      e restrita, mesmo enquanto permanecer marcada como Pre-release no GitHub.
  *      Nenhum outro pré-lançamento futuro é aceito automaticamente.
  *   3. As versões válidas são comparadas numericamente (major.minor.patch):
- *      - Se /releases/latest publicar a própria 2.12.2 como estável (Latest) ou
- *        qualquer versão estável superior (ex.: 2.12.3, 2.13.0, 3.0.0), o canal
+ *      - Se /releases/latest publicar a própria 2.12.3 como estável (Latest) ou
+ *        qualquer versão estável superior (ex.: 2.12.4, 2.13.0, 3.0.0), o canal
  *        estável assume automaticamente sem alterar nenhuma página do site.
  *      - Uma resposta atrasada de versão mais antiga (ex.: 2.3.2) nunca
  *        substitui a versão aprovada mais nova.
@@ -39,13 +39,13 @@
     baseReleases: BASE_RELEASES,
     destinoFallbackSeguro: BASE_RELEASES + "latest",
     aprovada: Object.freeze({
-      versao: "2.12.2",
-      tag: "v2.12.2",
-      arquivo: "Instalar-Otimizador-VencerDigital-2.12.2.exe",
-      url: BASE_RELEASES + "download/v2.12.2/Instalar-Otimizador-VencerDigital-2.12.2.exe",
-      pagina: BASE_RELEASES + "tag/v2.12.2",
-      tamanho: 82223104,
-      sha256: "ee116e553dd89fb83a66aa536036e37a979105e7a0bf210d26e2ed166022c4a2"
+      versao: "2.12.3",
+      tag: "v2.12.3",
+      arquivo: "Instalar-Otimizador-VencerDigital-2.12.3.exe",
+      url: BASE_RELEASES + "download/v2.12.3/Instalar-Otimizador-VencerDigital-2.12.3.exe",
+      pagina: BASE_RELEASES + "tag/v2.12.3",
+      tamanho: 82229248,
+      sha256: "82cc500925c860881baad6e9d3e98cd3ff59e2d289bacd99eb17a268adc7f631"
     })
   });
 
@@ -180,7 +180,7 @@
       : null;
 
     // 1. Se o canal estável (Latest) já igualou ou superou a versão aprovada,
-    // ele prevalece automaticamente (incluindo futura promoção da 2.12.2 a Latest).
+    // ele prevalece automaticamente (incluindo futura promoção da versão aprovada a Latest).
     if (estavel && compararVersoes(estavel.versao, aprovadaCfg.versao) >= 0) {
       return Object.freeze({
         modo: "validada",
@@ -189,7 +189,7 @@
       });
     }
 
-    // 2. Enquanto o Latest estiver abaixo da versão aprovada, a 2.12.2 validada prevalece.
+    // 2. Enquanto o Latest estiver abaixo da versão aprovada, a versão aprovada e validada prevalece.
     if (aprovada) {
       return Object.freeze({
         modo: "validada",
