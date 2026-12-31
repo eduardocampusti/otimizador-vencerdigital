@@ -37,9 +37,9 @@
   if (reduzido) abrir();
   else {
     const primeiro = $(".viajante .produto.ativo");
-    if (primeiro && !primeiro.complete) primeiro.addEventListener("load", () => setTimeout(abrir, 300), { once: true });
-    else setTimeout(abrir, 300);
-    setTimeout(abrir, 2200);
+    if (primeiro && !primeiro.complete) primeiro.addEventListener("load", () => requestAnimationFrame(abrir), { once: true });
+    else requestAnimationFrame(abrir);
+    setTimeout(abrir, 900);
   }
 
   const recado = $("#recado");
@@ -54,26 +54,32 @@
 
   const menu = $(".menu");
   const linksMenu = $$(".menu-links a");
+  const linksMenuMobile = $$(".menu-mobile-lista a");
+  const todosLinksNav = [...linksMenu, ...linksMenuMobile];
   if (menu) {
-    const secoesMenu = linksMenu
-      .filter((a) => a.getAttribute("href").startsWith("#")) // o Blog é outra página, não uma seção
-      .map((a) => ({ a, el: $(a.getAttribute("href")) }))
+    const hrefsSecoes = [...new Set(
+      todosLinksNav
+        .map((a) => a.getAttribute("href"))
+        .filter((h) => h && h.startsWith("#"))
+    )];
+    const secoesMenu = hrefsSecoes
+      .map((href) => ({ href, el: $(href) }))
       .filter((s) => s.el);
-    // A ordem visual dos links é diferente da ordem das seções na página.
-    let pendente = false, anterior;
+    let pendente = false, anteriorHref;
     const atualizarMenu = () => {
       pendente = false;
       const leitura = innerHeight * .32;
-      const atual = secoesMenu.find(({ el }) => {
+      const atualHref = secoesMenu.find(({ el }) => {
         const r = el.getBoundingClientRect();
         return r.top <= leitura && r.bottom > leitura;
-      })?.a;
+      })?.href || (scrollY < 80 ? "#topo" : null);
       menu.classList.toggle("rolou", scrollY > 40);
-      if (atual === anterior) return;
-      anterior = atual;
-      for (const a of linksMenu) {
-        a.classList.toggle("ativo", a === atual);
-        if (a === atual) a.setAttribute("aria-current", "location");
+      if (atualHref === anteriorHref) return;
+      anteriorHref = atualHref;
+      for (const a of todosLinksNav) {
+        const ativo = Boolean(atualHref && a.getAttribute("href") === atualHref);
+        a.classList.toggle("ativo", ativo);
+        if (ativo) a.setAttribute("aria-current", "location");
         else a.removeAttribute("aria-current");
       }
     };
@@ -128,7 +134,7 @@
     alvosRevela.forEach((el) => obs.observe(el));
   }
 
-  /* ---------- 3. a palavra gigante cabe na largura e respeita a altura disponível ---------- */
+  /* ---------- 3. a palavra decorativa cabe na largura e respeita a nova escala (Etapa 2) ---------- */
   const palavra = $(".palavra");
   const palavraTxt = $(".palavra-txt");
   function ajustarPalavra() {
@@ -136,21 +142,28 @@
     palavra.style.fontSize = "100px";
     const largura = palavraTxt.offsetWidth;
     if (!largura) return;
-    const fatorLargura = innerWidth <= 760 ? 0.88 : innerWidth <= 1119 ? 0.80 : 0.765;
-    const porLargura = (100 * innerWidth * fatorLargura) / largura;
-    const porAltura = innerWidth <= 760 ? 110 : innerWidth <= 1119 ? innerHeight * 0.165 : innerHeight * 0.215;
-    const maxPx = innerWidth <= 760 ? 78 : 304;
-    palavra.style.fontSize = Math.max(36, Math.min(maxPx, porLargura, porAltura)).toFixed(1) + "px";
+    const w = innerWidth;
+    const h = innerHeight;
+    const fatorLargura = w <= 760 ? 0.88 : w <= 1119 ? 0.78 : 0.70;
+    const porLargura = (100 * w * fatorLargura) / largura;
+    const porAltura = w <= 760 ? 64 : w <= 1119 ? h * 0.11 : h * 0.155;
+    const minPx = w <= 760 ? 30 : w <= 1119 ? 72 : 100;
+    const maxPx = w <= 760 ? 64 : w <= 1119 ? 100 : 144;
+    const alvo = w <= 760
+      ? Math.max(minPx, Math.min(maxPx, porLargura))
+      : Math.max(minPx, Math.min(maxPx, porLargura, porAltura));
+    palavra.style.fontSize = Math.min(alvo, porLargura).toFixed(1) + "px";
   }
   ajustarPalavra();
   if (document.fonts?.ready) document.fonts.ready.then(ajustarPalavra);
   addEventListener("resize", ajustarPalavra);
 
-  /* ---------- 4. trocador de pilar ---------- */
+  /* ---------- 4. trocador de pilar + controlador único do indicador de progresso (Etapa 3) ---------- */
   const topo = $("#topo");
   const vaga = $("#vaga");
   const topoTexto = $(".topo-texto");
   const topoLado = $(".topo-lado");
+  const trocador = $(".trocador");
   const botoesVariante = $$(".trocador button");
   const INTERVALO_AUTO = 4600;
   const ATRASO_INICIAL = 2600;
@@ -158,11 +171,169 @@
   const apontadorFino = matchMedia("(any-pointer: fine) and (any-hover: hover)");
   const podeApontar = e => apontadorFino.matches && e.pointerType === "mouse";
   const pausasAtivas = new Set();
+  let ultimoInputTeclado = false;
   let autoTimer = null;
-  let selecaoManual = false;
+  let inicioCicloMs = 0;
+  let duracaoCicloMs = INTERVALO_AUTO;
+  let restanteCicloMs = INTERVALO_AUTO;
+  let animBarraProgresso = null;
+  let barraProgressoAtiva = null;
   const saidas = new WeakMap();
   let aoTrocarVariante = null;
   let sincronizarPausaRodape = null;
+
+  addEventListener("keydown", (e) => {
+    if (e.key === "Tab" || e.key.startsWith("Arrow") || e.key === "Enter" || e.key === " ") {
+      ultimoInputTeclado = true;
+    }
+  }, true);
+  addEventListener("pointerdown", () => {
+    ultimoInputTeclado = false;
+  }, { passive: true, capture: true });
+
+  const focoPorTeclado = (alvo) => {
+    if (alvo && typeof alvo.matches === "function") {
+      try {
+        if (alvo.matches(":focus-visible")) return true;
+      } catch {}
+    }
+    return ultimoInputTeclado;
+  };
+
+  const heroVisivel = () => {
+    if (!topo || document.hidden || pausasAtivas.has("viagem")) return false;
+    const r = topo.getBoundingClientRect();
+    return r.bottom > Math.min(innerHeight * 0.35, 160);
+  };
+
+  const sincronizarAcessibilidadePilar = (v) => {
+    $$("#topo .variante-texto").forEach((el) => {
+      const ativo = el.dataset.v === v;
+      el.setAttribute("aria-hidden", String(!ativo));
+      el.inert = !ativo;
+    });
+    $$(".viajante .produto, #monte .monte-produto img[data-v]").forEach((el) => {
+      const ativo = el.dataset.v === v;
+      if (ativo) el.removeAttribute("aria-hidden");
+      else el.setAttribute("aria-hidden", "true");
+    });
+  };
+
+  const limparAnimacaoBarra = () => {
+    if (animBarraProgresso) {
+      animBarraProgresso.cancel();
+      animBarraProgresso = null;
+    }
+    if (barraProgressoAtiva) {
+      barraProgressoAtiva.style.transform = "scaleX(0)";
+      barraProgressoAtiva = null;
+    }
+    $$(".trocador-progresso i").forEach((el) => { el.style.transform = "scaleX(0)"; });
+  };
+
+  const obterBarraAtiva = () => {
+    const btn = botoesVariante.find((b) => b.dataset.v === topo?.dataset.variante);
+    return btn?.querySelector(".trocador-progresso i") || null;
+  };
+
+  const pararTimer = () => {
+    if (autoTimer !== null) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  };
+
+  const iniciarBarraProgresso = (duracaoMs, fracaoInicial = 0) => {
+    limparAnimacaoBarra();
+    if (!movimento.matches || botoesVariante.length < 2) return;
+    const barraEl = obterBarraAtiva();
+    if (!barraEl) return;
+    barraProgressoAtiva = barraEl;
+    const f = limitar(fracaoInicial, 0, 1);
+    if (typeof barraEl.animate === "function") {
+      animBarraProgresso = barraEl.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: Math.max(100, duracaoMs), easing: "linear", fill: "forwards" }
+      );
+      animBarraProgresso.currentTime = f * duracaoMs;
+      if (pausasAtivas.size > 0) animBarraProgresso.pause();
+    } else {
+      barraEl.style.transform = `scaleX(${f.toFixed(4)})`;
+    }
+  };
+
+  const agendarAutomatico = (duracao = INTERVALO_AUTO, { retomar = false } = {}) => {
+    pararTimer();
+    if (!movimento.matches || botoesVariante.length < 2) {
+      limparAnimacaoBarra();
+      return;
+    }
+    if (!retomar) {
+      duracaoCicloMs = duracao;
+      restanteCicloMs = duracao;
+    }
+    if (pausasAtivas.size > 0) {
+      if (!retomar) iniciarBarraProgresso(duracaoCicloMs, 0);
+      else animBarraProgresso?.pause();
+      return;
+    }
+    const atrasoEfetivo = Math.max(60, restanteCicloMs);
+    const tempoAlvo = Math.max(0, duracaoCicloMs - atrasoEfetivo);
+    const fracao = duracaoCicloMs > 0 ? limitar(tempoAlvo / duracaoCicloMs, 0, 1) : 0;
+    if (
+      retomar &&
+      animBarraProgresso &&
+      barraProgressoAtiva === obterBarraAtiva() &&
+      animBarraProgresso.playState !== "idle"
+    ) {
+      animBarraProgresso.currentTime = tempoAlvo;
+      animBarraProgresso.play();
+    } else {
+      iniciarBarraProgresso(duracaoCicloMs, fracao);
+    }
+    inicioCicloMs = performance.now();
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      if (!movimento.matches || pausasAtivas.size > 0) return;
+      if (heroVisivel()) {
+        const ordem = botoesVariante.map((b) => b.dataset.v);
+        trocarVariante(ordem[(ordem.indexOf(topo.dataset.variante) + 1) % ordem.length]);
+      }
+      agendarAutomatico(INTERVALO_AUTO);
+    }, atrasoEfetivo);
+  };
+
+  const pausarArea = (id) => {
+    const estavaAtivo = pausasAtivas.size === 0 && autoTimer !== null;
+    pausasAtivas.add(id);
+    if (estavaAtivo) {
+      const tempoAnim = animBarraProgresso?.currentTime;
+      if (typeof tempoAnim === "number" && Number.isFinite(tempoAnim) && duracaoCicloMs > 0) {
+        restanteCicloMs = Math.max(60, duracaoCicloMs - tempoAnim);
+      } else {
+        const decorrido = Math.max(0, performance.now() - inicioCicloMs);
+        restanteCicloMs = Math.max(60, restanteCicloMs - decorrido);
+      }
+    }
+    pararTimer();
+    animBarraProgresso?.pause();
+  };
+
+  const retomarArea = (id) => {
+    if (!pausasAtivas.delete(id)) return;
+    if (pausasAtivas.size === 0) agendarAutomatico(duracaoCicloMs, { retomar: true });
+  };
+
+  if (topo) {
+    topo.__carrosselEstado = () => ({
+      pilar: topo.dataset.variante || null,
+      pausadoManual: pausasAtivas.has("manual"),
+      motivosPausa: [...pausasAtivas],
+      restanteMs: Math.round(restanteCicloMs),
+      duracaoMs: duracaoCicloMs,
+      ativo: autoTimer !== null,
+    });
+  }
 
   function trocarVariante(v) {
     if (!topo || topo.dataset.variante === v) return;
@@ -183,6 +354,7 @@
       b.setAttribute("aria-pressed", String(ativo));
       if (b.dataset.acentoPilar) b.style.setProperty("--pilar-borda", b.dataset.acentoPilar);
     });
+    sincronizarAcessibilidadePilar(v);
     const botao = botoesVariante.find((b) => b.dataset.v === v);
     if (botao?.dataset.cor) raiz.style.setProperty("--mundo", botao.dataset.cor);
     if (botao?.dataset.corLuz) raiz.style.setProperty("--mundo-luz", botao.dataset.corLuz);
@@ -192,33 +364,8 @@
   botoesVariante.forEach((b) => {
     if (b.dataset.acentoPilar) b.style.setProperty("--pilar-borda", b.dataset.acentoPilar);
   });
-  const pararAutomatico = () => {
-    if (autoTimer !== null) {
-      clearTimeout(autoTimer);
-      autoTimer = null;
-    }
-  };
-  const agendarAutomatico = (atraso = INTERVALO_AUTO) => {
-    pararAutomatico();
-    if (!movimento.matches || selecaoManual || pausasAtivas.size > 0 || botoesVariante.length < 2) return;
-    autoTimer = setTimeout(() => {
-      autoTimer = null;
-      if (!movimento.matches || selecaoManual || pausasAtivas.size > 0) return;
-      if (scrollY <= 60 && !document.hidden) {
-        const ordem = botoesVariante.map((b) => b.dataset.v);
-        trocarVariante(ordem[(ordem.indexOf(topo.dataset.variante) + 1) % ordem.length]);
-      }
-      agendarAutomatico(INTERVALO_AUTO);
-    }, atraso);
-  };
-  const pausarArea = (id) => {
-    pausasAtivas.add(id);
-    pararAutomatico();
-  };
-  const retomarArea = (id) => {
-    if (!pausasAtivas.delete(id)) return;
-    if (pausasAtivas.size === 0 && !selecaoManual) agendarAutomatico(INTERVALO_AUTO);
-  };
+  if (topo) sincronizarAcessibilidadePilar(topo.dataset.variante || "1");
+
   const vincularPausa = (el, id, observarFoco = true) => {
     if (!el) return;
     const hover = id + ":hover";
@@ -232,17 +379,34 @@
       if (e.pointerType === "mouse") retomarArea(hover);
     });
     if (observarFoco) {
-      el.addEventListener("focusin", () => pausarArea(id + ":focus"));
-      el.addEventListener("focusout", (e) => { if (!el.contains(e.relatedTarget)) retomarArea(id + ":focus"); });
+      el.addEventListener("focusin", (e) => {
+        if (focoPorTeclado(e.target)) pausarArea(id + ":focus");
+      });
+      el.addEventListener("focusout", (e) => {
+        if (!el.contains(e.relatedTarget)) retomarArea(id + ":focus");
+      });
     }
   };
   vincularPausa(vaga, "janela", false);
-  vincularPausa(topoLado, "miniaturas", true);
+  // Vincula hover/foco exclusivamente em .trocador para isolar o botão .pausa-topo.
+  vincularPausa(trocador, "miniaturas", true);
   vincularPausa(topoTexto, "textos", true);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pausarArea("visibilidade");
+    else retomarArea("visibilidade");
+  });
+  movimento.addEventListener("change", () => {
+    if (movimento.matches) retomarArea("reducao");
+    else {
+      pausarArea("reducao");
+      limparAnimacaoBarra();
+    }
+  });
 
   // A pausa manual é independente de foco, hover e escolha de pilar.
   const pausa = $(".pausa-topo");
-  if (pausa && !reduzido) {
+  if (pausa) {
     const exibirPausa = () => { pausa.hidden = !movimento.matches; };
     exibirPausa();
     movimento.addEventListener("change", exibirPausa);
@@ -252,34 +416,65 @@
       else retomarArea("manual");
       pausa.title = pausado ? "Retomar animações automáticas" : "Pausar animações automáticas";
       pausa.setAttribute("aria-label", pausa.title);
+      pausa.setAttribute("aria-pressed", String(pausado));
       sincronizarPausaRodape?.(pausado);
     });
   }
 
+  const selecionarPilarPeloUsuario = (v) => {
+    trocarVariante(v);
+    // Reinicia o ciclo da nova miniatura sem reativar uma apresentação pausada manualmente.
+    if (pausasAtivas.has("manual")) {
+      duracaoCicloMs = INTERVALO_AUTO;
+      restanteCicloMs = INTERVALO_AUTO;
+      limparAnimacaoBarra();
+      return;
+    }
+    agendarAutomatico(INTERVALO_AUTO);
+  };
+
   botoesVariante.forEach((b, idx) => {
     b.addEventListener("click", () => {
-      selecaoManual = true;
-      pararAutomatico();
-      trocarVariante(b.dataset.v);
+      selecionarPilarPeloUsuario(b.dataset.v);
     });
     b.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         const prox = botoesVariante[(idx + (e.key === "ArrowRight" ? 1 : -1) + botoesVariante.length) % botoesVariante.length];
         if (!prox) return;
-        selecaoManual = true;
-        pararAutomatico();
+        ultimoInputTeclado = true;
         prox.focus();
-        trocarVariante(prox.dataset.v);
+        selecionarPilarPeloUsuario(prox.dataset.v);
       }
     });
   });
+  if (topo && "IntersectionObserver" in window) {
+    new IntersectionObserver((entradas) => {
+      const visivel = entradas.some((e) => e.isIntersecting);
+      topo.classList.toggle("fora-tela", !visivel);
+    }, { rootMargin: "80px 0px" }).observe(topo);
+  }
+
+  // Pré-carregamento educado das capturas inativas dos pilares após o boot inicial (evita disputar banda com o LCP)
+  const aquecerPilares = () => {
+    $$(".viajante .produto[loading=\"lazy\"]").forEach((im) => {
+      im.loading = "eager";
+    });
+  };
+  if (trocador) {
+    trocador.addEventListener("pointerenter", aquecerPilares, { once: true, passive: true });
+    trocador.addEventListener("focusin", aquecerPilares, { once: true });
+  }
+  if (!reduzido) setTimeout(aquecerPilares, 2000);
+
+  if (document.hidden) pausasAtivas.add("visibilidade");
+  if (!movimento.matches) pausasAtivas.add("reducao");
   agendarAutomatico(ATRASO_INICIAL + INTERVALO_AUTO);
 
   /* ---------- 5. cartões (#linha): entrada coordenada + interação independente por card (Etapa 3) ---------- */
   const gradeCartoes = $(".cartoes");
   const cartoes = $$(".cartao");
-  cartoes.forEach((c, idx) => { c.style.setProperty("--cartao-atraso", (idx * 65) + "ms"); });
+  cartoes.forEach((c, idx) => { c.style.setProperty("--cartao-atraso", (idx * 45) + "ms"); });
   if (reduzido || !("IntersectionObserver" in window)) {
     cartoes.forEach((c) => c.classList.add("chegou", "pronto-card"));
   } else if (gradeCartoes && cartoes.length) {
@@ -289,7 +484,7 @@
       revelouCartoes = true;
       cartoes.forEach((c, idx) => {
         c.classList.add("chegou");
-        setTimeout(() => c.classList.add("pronto-card"), 520 + idx * 65);
+        setTimeout(() => c.classList.add("pronto-card"), 440 + idx * 45);
       });
     };
     const obsCartoes = new IntersectionObserver((entradas) => {
@@ -378,94 +573,149 @@
   const zona = $("#monte-zona");
   const monteProduto = $(".monte-produto");
   const monteTexto = $("#monte-texto");
-  const montados = [];
-  const LIMITE = 8;
+  const botoesOpcoes = $$("#monte .opcoes button");
+  const selecoes = [];
+  const estadoOpcoes = new Map();
+  let shakeTimer = null;
   const base = () => botoesVariante.find((b) => b.getAttribute("aria-pressed") === "true")?.querySelector(".trocador-nome")?.textContent.trim()
-    || monteTexto?.dataset.base || "";
+    || monteTexto?.dataset.base || "Desempenho";
+  let resumoAnimTimer = null;
   function resumoMonte() {
     if (!monteTexto) return;
-    const nomes = [...new Set(montados)];
-    monteTexto.textContent = nomes.length ? base() + " + " + nomes.join(" + ") : base() + ", só o básico";
+    const nomes = selecoes.map((b) => b.dataset.nome).filter(Boolean);
+    const novoTexto = nomes.length ? base() + " + " + nomes.join(" + ") : base() + ", só o básico";
+    if (monteTexto.textContent === novoTexto) return;
+    monteTexto.textContent = novoTexto;
+    if (!reduzido && movimento.matches) {
+      monteTexto.classList.remove("atualizou");
+      void monteTexto.offsetWidth;
+      monteTexto.classList.add("atualizou");
+      clearTimeout(resumoAnimTimer);
+      resumoAnimTimer = setTimeout(() => monteTexto.classList.remove("atualizou"), 280);
+    }
   }
+  const sincronizarBotaoOpcao = (b, ativo) => {
+    b.setAttribute("aria-pressed", String(ativo));
+  };
+  const cancelarTimersItem = (item) => {
+    if (!item) return;
+    if (item.raf1) cancelAnimationFrame(item.raf1);
+    if (item.raf2) cancelAnimationFrame(item.raf2);
+  };
+  const retirarPeca = (b, { imediato = false } = {}) => {
+    const item = estadoOpcoes.get(b);
+    if (!item) return;
+    estadoOpcoes.delete(b);
+    cancelarTimersItem(item);
+    const { img } = item;
+    if (imediato || reduzido) {
+      img.remove();
+      return;
+    }
+    img.classList.remove("pousou");
+    img.classList.add("saiu");
+    setTimeout(() => img.remove(), 420);
+  };
+  resumoMonte();
   if (zona) {
-    $$(".opcoes button").forEach((b) => b.addEventListener("click", () => {
-      if (montados.length >= LIMITE) { avisar("Já está cheio. Comece de novo pra trocar."); return; }
-      const img = document.createElement("img");
-      img.className = "caido";
-      img.src = b.dataset.img;
-      img.alt = "";
-      img.style.left = (14 + Math.random() * 72).toFixed(1) + "%";
-      img.style.top = (15 + Math.random() * 70).toFixed(1) + "%";
-      img.style.setProperty("--r0", (Math.random() * 120 - 60).toFixed(0) + "deg");
-      img.style.setProperty("--r1", (Math.random() * 50 - 25).toFixed(0) + "deg");
-      img.style.zIndex = String(Math.round(parseFloat(img.style.top)));
-      zona.append(img);
-      montados.push(b.dataset.nome);
-      resumoMonte();
-      if (reduzido) { img.classList.add("pousou"); return; }
-      requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add("pousou")));
-      setTimeout(() => {
-        monteProduto.classList.remove("tremeu");
-        void monteProduto.offsetWidth;
-        monteProduto.classList.add("tremeu");
-      }, 430);
-    }));
+    // Quatro faixas independentes dentro de #monte-zona com variação controlada:
+    // mesmo no pior caso de deslocamento e rotação (±7,5°), as peças não se sobrepõem
+    // e permanecem integralmente dentro da área de animação.
+    const posicoes = [
+      { left: 12.5, top: 46, rot: -5 },
+      { left: 37.5, top: 54, rot: 5 },
+      { left: 62.5, top: 46, rot: -4 },
+      { left: 87.5, top: 54, rot: 5 },
+    ];
+    botoesOpcoes.forEach((b, idx) => {
+      sincronizarBotaoOpcao(b, false);
+      b.addEventListener("click", () => {
+        const posIdx = selecoes.indexOf(b);
+        if (posIdx !== -1) {
+          selecoes.splice(posIdx, 1);
+          sincronizarBotaoOpcao(b, false);
+          retirarPeca(b);
+          resumoMonte();
+          return;
+        }
+
+        const slot = posicoes[idx % posicoes.length];
+        const left = (slot.left + (Math.random() * 5 - 2.5)).toFixed(1);
+        const top = (slot.top + (Math.random() * 7 - 3.5)).toFixed(1);
+        const img = document.createElement("img");
+        img.className = "caido";
+        img.src = b.dataset.img;
+        img.dataset.acao = b.dataset.nome || "";
+        img.alt = "";
+        img.style.left = left + "%";
+        img.style.top = top + "%";
+        img.style.setProperty("--r0", (slot.rot * 3 + (Math.random() * 20 - 10)).toFixed(0) + "deg");
+        img.style.setProperty("--r1", (slot.rot + (Math.random() * 5 - 2.5)).toFixed(1) + "deg");
+        img.style.zIndex = String(10 + idx);
+        zona.append(img);
+
+        const item = { img, raf1: 0, raf2: 0 };
+        selecoes.push(b);
+        estadoOpcoes.set(b, item);
+        sincronizarBotaoOpcao(b, true);
+        resumoMonte();
+
+        if (reduzido) {
+          img.classList.add("pousou");
+          return;
+        }
+        item.raf1 = requestAnimationFrame(() => {
+          item.raf1 = 0;
+          item.raf2 = requestAnimationFrame(() => {
+            item.raf2 = 0;
+            if (estadoOpcoes.get(b) === item) img.classList.add("pousou");
+          });
+        });
+        clearTimeout(shakeTimer);
+        shakeTimer = setTimeout(() => {
+          shakeTimer = null;
+          if (!selecoes.length || !monteProduto) return;
+          monteProduto.classList.remove("tremeu");
+          void monteProduto.offsetWidth;
+          monteProduto.classList.add("tremeu");
+        }, 430);
+      });
+    });
     $("#monte-limpar")?.addEventListener("click", () => {
-      $$(".caido", zona).forEach((img) => { img.classList.add("saiu"); setTimeout(() => img.remove(), 420); });
-      montados.length = 0;
+      clearTimeout(shakeTimer);
+      shakeTimer = null;
+      monteProduto?.classList.remove("tremeu");
+      const ativas = selecoes.splice(0, selecoes.length);
+      ativas.forEach((b) => {
+        sincronizarBotaoOpcao(b, false);
+        retirarPeca(b);
+      });
       resumoMonte();
     });
     $("#monte-guardar")?.addEventListener("click", async () => {
-      const nomes = [...new Set(montados)];
+      const nomes = selecoes.map((b) => b.dataset.nome).filter(Boolean);
       const plano = nomes.length ? base() + ": " + nomes.join(", ") : base() + " (só o básico)";
       const texto = "Meu plano no Otimizador VencerDigital — " + plano;
-      try { await navigator.clipboard.writeText(texto); avisar("Plano copiado. É só colar nas suas notas."); }
-      catch { avisar(texto); }
+      try {
+        await navigator.clipboard.writeText(texto);
+        avisar("Plano copiado para a área de transferência.");
+      } catch {
+        avisar("Não foi possível copiar automaticamente. Plano: " + plano);
+      }
     });
   }
 
-  /* ---------- 9. download sempre na versão mais nova (preservado da publicação) ----------
-   * Duas fontes, vale a mais nova (sem misturar campos entre lançamentos diferentes):
-   *   - versao.json, ao lado do site (atualizado no deploy na Hostinger);
-   *   - o último Release do GitHub, lido ao vivo (cobre o caso de o versao.json atrasar).
-   * Sem JavaScript ou sem fonte confiável, o botão já leva à página do último Release
-   * e metadados não confirmados ficam ocultos para nunca exibir hash/versão divergentes. */
-  const REPO = "eduardocampusti/otimizador-vencerdigital";
-  const URL_RELEASES_BASE = `https://github.com/${REPO}/releases/`;
-  const INSTALADOR = /^Instalar-Otimizador-VencerDigital-(\d+\.\d+\.\d+)\.exe$/;
-  const SHA256_RE = /^[a-f0-9]{64}$/i;
-  const maisNova = (a, b) => {
-    const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
-    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-    return false;
-  };
-  const normalizarVersao = (v) => {
-    if (!v || typeof v !== "object") return null;
-    const versao = typeof v.versao === "string" ? v.versao.trim() : "";
-    const url = typeof v.url === "string" ? v.url.trim() : "";
-    if (!/^\d+\.\d+\.\d+$/.test(versao) || !url.startsWith(URL_RELEASES_BASE)) return null;
-    const nomeUrl = url.split("/").pop()?.split("?")[0] || "";
-    const matchNome = nomeUrl.match(INSTALADOR);
-    if (matchNome && matchNome[1] !== versao) return null;
-    const tamanhoNum = Number(v.tamanho);
-    const tamanho = Number.isFinite(tamanhoNum) && tamanhoNum > 0 ? tamanhoNum : null;
-    const dataMs = typeof v.data === "string" && v.data.trim() ? Date.parse(v.data) : NaN;
-    const data = Number.isFinite(dataMs) ? new Date(dataMs).toLocaleDateString("pt-BR") : "";
-    const shaBruto = typeof v.sha256 === "string" ? v.sha256.trim().replace(/^sha256:/i, "") : "";
-    const sha256 = SHA256_RE.test(shaBruto) ? shaBruto.toLowerCase() : "";
-    const notas = typeof v.notas === "string" ? v.notas.trim() : "";
-    return { versao, url, tamanho, data, sha256, notas };
-  };
+  /* 9. O módulo versao-publica.js centraliza e valida a política de distribuição. */
   const definirVisibilidade = (sel, visivel) => {
     $$(sel).forEach((el) => { el.hidden = !visivel; });
   };
   let versaoAtual = null;
   function renderizarVersao(v) {
-    $$("[data-baixar]").forEach((a) => { a.href = v.url; });
-    $$("[data-versao]").forEach((el) => { el.textContent = v.versao; });
-    definirVisibilidade("[data-meta-versao]", true);
+    const textoCanal = v.prerelease === true ? " · pré-lançamento no GitHub (aprovado)" : "";
+    $$("[data-meta-canal]").forEach((el) => { el.textContent = textoCanal; });
+    definirVisibilidade("[data-meta-canal]", Boolean(textoCanal));
 
-    const textoTamanho = v.tamanho ? Math.round(v.tamanho / 1e6) + " MB" : "";
+    const textoTamanho = v.tamanho ? (v.tamanho / 1e6).toFixed(1).replace(".", ",") + " MB" : "";
     $$("[data-tamanho]").forEach((el) => { el.textContent = textoTamanho; });
     definirVisibilidade("[data-meta-tamanho]", Boolean(textoTamanho));
 
@@ -481,54 +731,25 @@
         el.removeAttribute("title");
       }
     });
+    $$("[data-sha-completo]").forEach((el) => {
+      el.textContent = v.sha256 || "";
+    });
     definirVisibilidade("[data-meta-sha]", Boolean(v.sha256));
+    if (!v.sha256) {
+      const shaBox = $("#sha-completo-box");
+      if (shaBox) shaBox.hidden = true;
+    }
 
     $$("[data-notas]").forEach((el) => { el.textContent = v.notas; });
     definirVisibilidade("[data-meta-notas]", Boolean(v.notas));
 
     definirVisibilidade("[data-fecho-versao]", true);
   }
-  function aplicarVersao(bruto) {
-    const v = normalizarVersao(bruto);
+  window.OtzVersaoPublica?.then(v => {
     if (!v) return;
-    if (versaoAtual) {
-      if (maisNova(versaoAtual.versao, v.versao)) return;
-      if (v.versao === versaoAtual.versao) {
-        if (v.url !== versaoAtual.url) return;
-        versaoAtual = {
-          versao: versaoAtual.versao,
-          url: versaoAtual.url,
-          tamanho: versaoAtual.tamanho ?? v.tamanho,
-          data: versaoAtual.data || v.data,
-          sha256: versaoAtual.sha256 || v.sha256,
-          notas: versaoAtual.notas || v.notas,
-        };
-        renderizarVersao(versaoAtual);
-        return;
-      }
-    }
     versaoAtual = v;
-    renderizarVersao(versaoAtual);
-  }
-  if (location.protocol !== "file:") {
-    fetch("versao.json", { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : null)).then(aplicarVersao).catch(() => {});
-  }
-  fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((rel) => {
-      const asset = (rel?.assets || []).find((a) => INSTALADOR.test(a.name));
-      if (!asset) return;
-      aplicarVersao({
-        versao: asset.name.match(INSTALADOR)[1],
-        url: asset.browser_download_url,
-        tamanho: asset.size,
-        data: rel.published_at,
-        sha256: (asset.digest || "").replace(/^sha256:/, ""),
-        notas: (rel.body || "").trim(),
-      });
-    })
-    .catch(() => {});
+    renderizarVersao(v);
+  });
 
   /* ---------- 10. rodapé institucional: ano dinâmico, voltar ao topo e assinatura animada contínua (Etapa 3.1) ---------- */
   $$("[data-ano]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
@@ -691,6 +912,828 @@
     });
   }
 
+  /* ---------- 10B. etapa 4: menu mobile, cópia de link público, galeria interativa e visualizador ---------- */
+  const URL_PUBLICA_SITE = "https://otimizador.vencerdigital.com.br/";
+  let fecharMenuMobile = () => {};
+  let fecharLightbox = () => {};
+
+  const elementosFundoModal = () => [$("nav.menu"), $("main"), $("footer")].filter(Boolean);
+  let travasScroll = 0;
+  let scrollTravadoY = 0;
+  const travarScrollFundo = () => {
+    if (travasScroll === 0) {
+      scrollTravadoY = scrollY;
+      document.body.classList.add("modal-aberto");
+      elementosFundoModal().forEach((el) => { el.inert = true; });
+    }
+    travasScroll++;
+  };
+  const liberarScrollFundo = ({ restaurarPosicao = true } = {}) => {
+    if (travasScroll <= 0) return;
+    travasScroll--;
+    if (travasScroll === 0) {
+      elementosFundoModal().forEach((el) => { el.inert = false; });
+      document.body.classList.remove("modal-aberto");
+      if (restaurarPosicao && Math.abs(scrollY - scrollTravadoY) > 2) {
+        window.scrollTo({ top: scrollTravadoY, behavior: "instant" });
+      }
+    }
+  };
+
+  const obterFocaveis = (container) =>
+    $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', container)
+      .filter((el) => !el.hidden && el.offsetParent !== null);
+
+  const manterFocoNoContainer = (e, container) => {
+    if (e.key !== "Tab") return;
+    const focaveis = obterFocaveis(container);
+    if (!focaveis.length) return;
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && (document.activeElement === primeiro || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && (document.activeElement === ultimo || !container.contains(document.activeElement))) {
+      e.preventDefault();
+      primeiro.focus();
+    }
+  };
+
+  // --- Cópia de texto utilitária (URL pública e SHA-256) ---
+  const copiarTexto = async (valor, msgSucesso, msgFallback) => {
+    let copiado = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(valor);
+        copiado = true;
+      } catch {}
+    }
+    if (!copiado) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = valor;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+        document.body.append(ta);
+        ta.focus();
+        ta.select();
+        copiado = document.execCommand("copy");
+        ta.remove();
+      } catch {}
+    }
+    if (copiado) avisar(msgSucesso);
+    else avisar(msgFallback);
+    return copiado;
+  };
+
+  // --- Cópia e visualização integral do SHA-256 da versão atual ---
+  const btnCopiarSha = $("#copiar-sha");
+  const btnVerSha = $("#ver-sha");
+  const shaBox = $("#sha-completo-box");
+  btnCopiarSha?.addEventListener("click", () => {
+    const hash = versaoAtual?.sha256 || $("[data-sha-completo]")?.textContent?.trim() || "";
+    if (!hash) return;
+    copiarTexto(hash, "SHA-256 copiado!", "Copie o SHA-256: " + hash);
+  });
+  btnVerSha?.addEventListener("click", () => {
+    if (!shaBox) return;
+    const expandir = shaBox.hidden;
+    shaBox.hidden = !expandir;
+    btnVerSha.setAttribute("aria-expanded", String(expandir));
+    btnVerSha.textContent = expandir ? "Ocultar completo" : "Ver completo";
+  });
+
+  // --- Cópia e compartilhamento da URL pública para PC Windows ---
+  const copiarUrlPublica = () => copiarTexto(URL_PUBLICA_SITE, "Link copiado!", "Copie o endereço: " + URL_PUBLICA_SITE);
+
+  $$("[data-copiar-site]").forEach((btn) => {
+    btn.addEventListener("click", () => { copiarUrlPublica(); });
+  });
+
+  if (typeof navigator.share === "function") {
+    $$("[data-compartilhar-site]").forEach((btn) => {
+      btn.hidden = false;
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.share({
+            title: "Otimizador VencerDigital para Windows",
+            text: "Otimizador gratuito para Windows 10 e 11 — acompanhe o desempenho do PC ou notebook, FPS e conexão.",
+            url: URL_PUBLICA_SITE,
+          });
+        } catch (err) {
+          if (err?.name !== "AbortError") copiarUrlPublica();
+        }
+      });
+    });
+  }
+
+  // --- Painel lateral do menu mobile ---
+  const menuToggle = $("#menu-toggle");
+  const menuMobile = $("#menu-mobile");
+  const menuMobileFechar = $("#menu-mobile-fechar");
+  if (menuToggle && menuMobile) {
+    let menuAberto = false;
+    let menuFecharTimer = null;
+    let menuTravaAtiva = false;
+    const mqDesktopMenu = matchMedia("(min-width: 1120px)");
+
+    const aoTeclaMenu = (e) => {
+      if (!menuAberto) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        fecharMenuMobile({ restaurarFoco: true });
+        return;
+      }
+      manterFocoNoContainer(e, menuMobile);
+    };
+
+    const abrirMenuMobile = () => {
+      if (menuAberto) return;
+      fecharLightbox({ restaurarFoco: false });
+      clearTimeout(menuFecharTimer);
+      menuAberto = true;
+      menuMobile.hidden = false;
+      menuToggle.setAttribute("aria-expanded", "true");
+      menuToggle.setAttribute("aria-label", "Fechar menu de navegação");
+      pausarArea("menu");
+      if (!menuTravaAtiva) {
+        travarScrollFundo();
+        menuTravaAtiva = true;
+      }
+      document.addEventListener("keydown", aoTeclaMenu);
+      requestAnimationFrame(() => {
+        if (!menuAberto) return;
+        menuMobile.classList.add("aberto");
+        (menuMobileFechar || obterFocaveis(menuMobile)[0])?.focus();
+      });
+    };
+
+    fecharMenuMobile = ({ restaurarFoco = true, restaurarScroll = true } = {}) => {
+      if (!menuAberto) return;
+      menuAberto = false;
+      menuMobile.classList.remove("aberto");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Abrir menu de navegação");
+      document.removeEventListener("keydown", aoTeclaMenu);
+      if (menuTravaAtiva) {
+        liberarScrollFundo({ restaurarPosicao: restaurarScroll });
+        menuTravaAtiva = false;
+      }
+      retomarArea("menu");
+      const concluir = () => {
+        if (!menuAberto) menuMobile.hidden = true;
+        if (restaurarFoco) menuToggle.focus();
+      };
+      if (!movimento.matches) concluir();
+      else {
+        clearTimeout(menuFecharTimer);
+        menuFecharTimer = setTimeout(concluir, 260);
+      }
+    };
+
+    menuToggle.addEventListener("click", () => {
+      if (menuAberto) fecharMenuMobile({ restaurarFoco: true });
+      else abrirMenuMobile();
+    });
+    menuMobileFechar?.addEventListener("click", () => fecharMenuMobile({ restaurarFoco: true }));
+    $$("[data-menu-fechar]", menuMobile).forEach((el) => {
+      el.addEventListener("click", () => fecharMenuMobile({ restaurarFoco: true }));
+    });
+    $$("a[href]", menuMobile).forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const href = link.getAttribute("href") || "";
+        if (href.startsWith("#")) {
+          e.preventDefault();
+          const destino = $(href);
+          fecharMenuMobile({ restaurarFoco: false, restaurarScroll: false });
+          if (destino) {
+            requestAnimationFrame(() => {
+              destino.scrollIntoView({ behavior: movimento.matches ? "smooth" : "auto", block: "start" });
+            });
+          }
+        } else {
+          fecharMenuMobile({ restaurarFoco: false, restaurarScroll: false });
+        }
+      });
+    });
+    mqDesktopMenu.addEventListener("change", () => {
+      if (mqDesktopMenu.matches && menuAberto) fecharMenuMobile({ restaurarFoco: false });
+    });
+    addEventListener("orientationchange", () => {
+      if (mqDesktopMenu.matches && menuAberto) fecharMenuMobile({ restaurarFoco: false });
+    });
+  }
+
+  // --- Galeria interativa (fonte única lida do HTML semântico) + Visualizador ampliado (Lightbox) ---
+  const galeriaSec = $("#galeria");
+  const vitrineEl = $("#galeria-vitrine");
+  const filtrosEl = $("#galeria-filtros");
+  const gradeCompletaEl = $("#galeria-grade-completa");
+  const expandirBtn = $("#galeria-expandir");
+  const vitrinePalcoBtn = $("#vitrine-palco-btn");
+  const vitrineImg = $("#vitrine-img");
+  const vitrineErro = $("#vitrine-erro");
+  const vitrineCat = $("#vitrine-cat");
+  const vitrineCont = $("#vitrine-cont");
+  const vitrineTitulo = $("#vitrine-titulo");
+  const vitrineDesc = $("#vitrine-desc");
+  const vitrineGrupoSub = $("#vitrine-grupo-sub");
+  const vitrineAnt = $("#vitrine-ant");
+  const vitrineProx = $("#vitrine-prox");
+  const vitrineAmpliar = $("#vitrine-ampliar");
+  const vitrineThumbs = $("#vitrine-thumbs");
+
+  const lbDialog = $("#lightbox");
+  const lbCat = $("#lb-cat");
+  const lbCont = $("#lb-cont");
+  const lbZoomOut = $("#lb-zoom-out");
+  const lbZoomIn = $("#lb-zoom-in");
+  const lbZoomReset = $("#lb-zoom-reset");
+  const lbZoomVal = $("#lb-zoom-val");
+  const lbFechar = $("#lb-fechar");
+  const lbAnt = $("#lb-ant");
+  const lbProx = $("#lb-prox");
+  const lbVisor = $("#lb-visor");
+  const lbImg = $("#lb-img");
+  const lbTitulo = $("#lb-titulo");
+  const lbDesc = $("#lb-desc");
+  const lbAnuncio = $("#lb-anuncio");
+
+  if (galeriaSec && vitrineEl && filtrosEl && gradeCompletaEl) {
+    // 1. Extrai fonte única de dados dos 7 grupos e 22 capturas diretamente do HTML
+    const gruposGaleria = [];
+    const todasTelas = [];
+    $$(".galeria-grupo", gradeCompletaEl).forEach((grupoEl, gIdx) => {
+      const nomeBruto = grupoEl.querySelector("h3")?.textContent.replace(/\s+/g, " ").trim() || `Grupo ${gIdx + 1}`;
+      const nomeGrupo = nomeBruto.replace(/\s*&\s*/g, " e ");
+      const subGrupo = grupoEl.querySelector(".sub")?.textContent.replace(/\s+/g, " ").trim() || "";
+      const idGrupo = `grupo-${gIdx + 1}`;
+      const itensGrupo = [];
+      $$(".tela-card", grupoEl).forEach((cardEl) => {
+        const img = cardEl.querySelector("img");
+        const src = img?.getAttribute("src") || "";
+        const alt = img?.getAttribute("alt") || "";
+        const titulo = cardEl.querySelector("figcaption b")?.textContent.trim() || alt;
+        const desc = cardEl.querySelector("figcaption span")?.textContent.trim() || "";
+        const item = {
+          indiceGlobal: todasTelas.length,
+          grupoId: idGrupo,
+          grupoNome: nomeGrupo,
+          grupoSub: subGrupo,
+          src,
+          thumbSrc: src.replace("img/telas/", "img/telas/mini/"),
+          alt,
+          titulo,
+          desc,
+        };
+        todasTelas.push(item);
+        itensGrupo.push(item);
+
+        // Torna cada figura da grade expandida clicável/teclável para abrir o visualizador ampliado
+        if (img && !cardEl.dataset.interativo) {
+          cardEl.dataset.interativo = "1";
+          const gatilho = document.createElement("button");
+          gatilho.type = "button";
+          gatilho.className = "tela-card-gatilho";
+          gatilho.setAttribute("aria-label", `Ampliar captura ${titulo} (${nomeGrupo})`);
+          img.replaceWith(gatilho);
+          gatilho.append(img);
+          gatilho.addEventListener("click", () => {
+            categoriaAtiva = "todas";
+            indiceNaLista = item.indiceGlobal;
+            atualizarFiltrosUI();
+            renderizarThumbs();
+            exibirCapturaAtual({ animar: false, rolarThumb: false });
+            abrirLightbox(item.indiceGlobal, gatilho);
+          });
+        }
+      });
+      gruposGaleria.push({ id: idGrupo, nome: nomeGrupo, sub: subGrupo, itens: itensGrupo });
+    });
+
+    const categorias = [
+      { id: "todas", nome: "Todas", itens: todasTelas },
+      ...gruposGaleria,
+    ];
+    let categoriaAtiva = "todas";
+    let indiceNaLista = 0;
+    let galeriaExpandida = false;
+    let trocaSeq = 0;
+    let galeriaAtivada = false;
+    const precarregadas = new Set();
+
+    const listaAtual = () => categorias.find((c) => c.id === categoriaAtiva)?.itens || todasTelas;
+    const formatarPar = (i, total) => `${String(i + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+
+    const precarregarUrl = (url) => {
+      if (!url || precarregadas.has(url)) return;
+      precarregadas.add(url);
+      const im = new Image();
+      im.decoding = "async";
+      im.src = url;
+    };
+
+    const precarregarVizinhas = (lista, idx) => {
+      if (!galeriaAtivada || lista.length < 2) return;
+      precarregarUrl(lista[(idx + 1) % lista.length]?.src);
+      precarregarUrl(lista[(idx - 1 + lista.length) % lista.length]?.src);
+    };
+
+    // 2. Renderiza filtros acessíveis
+    const botoesFiltro = new Map();
+    categorias.forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "galeria-filtro";
+      btn.dataset.cat = cat.id;
+      btn.setAttribute("aria-pressed", String(cat.id === categoriaAtiva));
+      btn.innerHTML = `<span>${cat.nome}</span><span class="filtro-qtd">${cat.itens.length}</span>`;
+      btn.addEventListener("click", () => {
+        galeriaAtivada = true;
+        if (categoriaAtiva === cat.id) return;
+        categoriaAtiva = cat.id;
+        indiceNaLista = 0;
+        atualizarFiltrosUI(true);
+        renderizarThumbs();
+        exibirCapturaAtual({ animar: true, rolarThumb: true });
+      });
+      filtrosEl.append(btn);
+      botoesFiltro.set(cat.id, btn);
+    });
+
+    const centralizarNoTrilho = (trilho, item) => {
+      if (!trilho || !item || trilho.scrollWidth <= trilho.clientWidth + 2) return;
+      const tr = trilho.getBoundingClientRect();
+      const ir = item.getBoundingClientRect();
+      const alvo = trilho.scrollLeft + (ir.left - tr.left) - (tr.width - ir.width) / 2;
+      trilho.scrollTo({ left: Math.max(0, alvo), behavior: movimento.matches ? "smooth" : "auto" });
+    };
+
+    const atualizarFiltrosUI = (rolarAtivo = false) => {
+      botoesFiltro.forEach((btn, id) => {
+        const ativo = id === categoriaAtiva;
+        btn.setAttribute("aria-pressed", String(ativo));
+        if (ativo && rolarAtivo) centralizarNoTrilho(filtrosEl, btn);
+      });
+    };
+
+    let botoesThumb = [];
+    const ativarMidiaThumbs = () => {
+      if (!vitrineThumbs) return;
+      $$("img[data-src]", vitrineThumbs).forEach((img) => {
+        const url = img.dataset.src;
+        if (!url) return;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.src = url;
+        img.removeAttribute("data-src");
+      });
+    };
+
+    const renderizarThumbs = () => {
+      if (!vitrineThumbs) return;
+      const lista = listaAtual();
+      vitrineThumbs.textContent = "";
+      botoesThumb = [];
+      const frag = document.createDocumentFragment();
+      lista.forEach((item, idx) => {
+        const wrap = document.createElement("div");
+        wrap.setAttribute("role", "listitem");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "vitrine-thumb";
+        btn.dataset.idx = String(idx);
+        btn.setAttribute("aria-label", `${item.titulo} — ${item.grupoNome}`);
+        btn.setAttribute("aria-current", idx === indiceNaLista ? "true" : "false");
+        const img = document.createElement("img");
+        img.alt = "";
+        img.width = 360;
+        img.height = 225;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.onerror = () => {
+          if (img.dataset.fallbackDone) return;
+          img.dataset.fallbackDone = "1";
+          img.src = item.src;
+        };
+        // Miniaturas locais 360x225 (~9 KB) sob demanda; palco e lightbox preservam as originais 1600x1000.
+        const urlMini = item.thumbSrc || item.src;
+        if (galeriaAtivada || item.src.includes("inicio.webp")) img.src = urlMini;
+        else img.dataset.src = urlMini;
+        const nome = document.createElement("span");
+        nome.textContent = item.titulo;
+        btn.append(img, nome);
+        btn.addEventListener("click", () => {
+          galeriaAtivada = true;
+          ativarMidiaThumbs();
+          indiceNaLista = idx;
+          exibirCapturaAtual({ animar: true, rolarThumb: true });
+        });
+        wrap.append(btn);
+        frag.append(wrap);
+        botoesThumb.push(btn);
+      });
+      vitrineThumbs.append(frag);
+    };
+
+    const exibirCapturaAtual = ({ animar = true, rolarThumb = false } = {}) => {
+      const lista = listaAtual();
+      if (!lista.length) return;
+      indiceNaLista = ((indiceNaLista % lista.length) + lista.length) % lista.length;
+      const item = lista[indiceNaLista];
+      const seq = ++trocaSeq;
+
+      if (vitrineCat) vitrineCat.textContent = item.grupoNome;
+      if (vitrineCont) vitrineCont.textContent = formatarPar(indiceNaLista, lista.length);
+      if (vitrineTitulo) vitrineTitulo.textContent = item.titulo;
+      if (vitrineDesc) vitrineDesc.textContent = item.desc;
+      if (vitrineGrupoSub) vitrineGrupoSub.textContent = item.grupoSub;
+      if (vitrinePalcoBtn) vitrinePalcoBtn.setAttribute("aria-label", `Ampliar captura ${item.titulo} (${item.grupoNome})`);
+
+      botoesThumb.forEach((btn, idx) => {
+        const ativo = idx === indiceNaLista;
+        btn.setAttribute("aria-current", ativo ? "true" : "false");
+        if (ativo && rolarThumb) centralizarNoTrilho(vitrineThumbs, btn);
+      });
+
+      if (vitrineErro) vitrineErro.hidden = true;
+      if (vitrineImg) {
+        if (vitrineImg.getAttribute("src") !== item.src) {
+          if (animar && movimento.matches) vitrinePalcoBtn?.classList.add("trocando");
+          const loader = new Image();
+          loader.decoding = "async";
+          loader.onload = () => {
+            if (seq !== trocaSeq) return;
+            vitrineImg.src = item.src;
+            vitrineImg.alt = item.alt;
+            vitrinePalcoBtn?.classList.remove("trocando");
+            if (vitrineErro) vitrineErro.hidden = true;
+          };
+          loader.onerror = () => {
+            if (seq !== trocaSeq) return;
+            vitrinePalcoBtn?.classList.remove("trocando");
+            if (vitrineErro) vitrineErro.hidden = false;
+          };
+          loader.src = item.src;
+        } else {
+          vitrineImg.alt = item.alt;
+          vitrinePalcoBtn?.classList.remove("trocando");
+        }
+      }
+      precarregarVizinhas(lista, indiceNaLista);
+    };
+
+    const navegarVitrine = (delta) => {
+      galeriaAtivada = true;
+      ativarMidiaThumbs();
+      const lista = listaAtual();
+      if (!lista.length) return;
+      indiceNaLista = (indiceNaLista + delta + lista.length) % lista.length;
+      exibirCapturaAtual({ animar: true, rolarThumb: true });
+    };
+
+    vitrineAnt?.addEventListener("click", () => navegarVitrine(-1));
+    vitrineProx?.addEventListener("click", () => navegarVitrine(1));
+
+    // Gestos horizontais (swipe) no palco sem bloquear rolagem vertical natural
+    if (vitrinePalcoBtn) {
+      let swipeX = 0, swipeY = 0, swipeAtivo = false, swipeMoveu = false;
+      vitrinePalcoBtn.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        swipeX = e.touches[0].clientX;
+        swipeY = e.touches[0].clientY;
+        swipeAtivo = true;
+        swipeMoveu = false;
+      }, { passive: true });
+      vitrinePalcoBtn.addEventListener("touchend", (e) => {
+        if (!swipeAtivo || !e.changedTouches.length) return;
+        swipeAtivo = false;
+        const dx = e.changedTouches[0].clientX - swipeX;
+        const dy = e.changedTouches[0].clientY - swipeY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swipeMoveu = true;
+          navegarVitrine(dx < 0 ? 1 : -1);
+          setTimeout(() => { swipeMoveu = false; }, 220);
+        }
+      }, { passive: true });
+      vitrinePalcoBtn.addEventListener("click", () => {
+        if (swipeMoveu) return;
+        abrirLightbox(indiceNaLista, vitrinePalcoBtn);
+      });
+    }
+
+    vitrineAmpliar?.addEventListener("click", () => {
+      abrirLightbox(indiceNaLista, vitrineAmpliar);
+    });
+
+    vitrineEl.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); navegarVitrine(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); navegarVitrine(-1); }
+    });
+
+    // Expandir / recolher todas as 22 capturas preservando categoria e seleção
+    if (expandirBtn) {
+      const rotuloExp = $("[data-expandir-rotulo]", expandirBtn);
+      const atualizarExpandir = () => {
+        galeriaSec.classList.toggle("expandida", galeriaExpandida);
+        expandirBtn.setAttribute("aria-expanded", String(galeriaExpandida));
+        if (rotuloExp) {
+          rotuloExp.textContent = galeriaExpandida
+            ? "Recolher grade completa"
+            : `Ver todas as ${todasTelas.length} telas`;
+        }
+        if (galeriaExpandida) {
+          // Garante visibilidade imediata dos cards expandidos (sem depender de revelação antiga)
+          $$(".tela-card", gradeCompletaEl).forEach((el) => el.classList.add("visto"));
+        }
+      };
+      expandirBtn.hidden = false;
+      atualizarExpandir();
+      expandirBtn.addEventListener("click", () => {
+        galeriaAtivada = true;
+        galeriaExpandida = !galeriaExpandida;
+        atualizarExpandir();
+      });
+    }
+
+    // Ativa hidratação das miniaturas e pré-carregamento seletivo somente quando #galeria se aproxima da viewport
+    if ("IntersectionObserver" in window) {
+      const obsGal = new IntersectionObserver((entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) {
+          galeriaAtivada = true;
+          ativarMidiaThumbs();
+          precarregarVizinhas(listaAtual(), indiceNaLista);
+          obsGal.disconnect();
+        }
+      }, { rootMargin: "320px 0px" });
+      obsGal.observe(galeriaSec);
+    } else {
+      galeriaAtivada = true;
+    }
+
+    // Inicializa vitrine compacta
+    vitrineEl.hidden = false;
+    renderizarThumbs();
+    exibirCapturaAtual({ animar: false, rolarThumb: false });
+
+    // --- Visualizador ampliado profissional (Lightbox com zoom, pan e acessibilidade) ---
+    let lbAberto = false;
+    let lbTravaAtiva = false;
+    let lbOrigemFoco = null;
+    let lbIndice = 0;
+    let lbZoom = 1;
+    let lbPanX = 0;
+    let lbPanY = 0;
+    const LB_ZOOM_MIN = 1;
+    const LB_ZOOM_MAX = 3.5;
+    const LB_ZOOM_PASSO = 0.5;
+    const ponteirosLb = new Map();
+    let arrastoLb = null;
+    let pinçaLb = null;
+    let swipeLb = null;
+
+    const limitarPan = () => {
+      if (!lbVisor || !lbImg || lbZoom <= 1) {
+        lbPanX = 0;
+        lbPanY = 0;
+        return;
+      }
+      const vr = lbVisor.getBoundingClientRect();
+      const baseW = lbImg.offsetWidth || vr.width;
+      const baseH = lbImg.offsetHeight || vr.height;
+      const maxX = Math.max(0, (baseW * lbZoom - vr.width) / 2);
+      const maxY = Math.max(0, (baseH * lbZoom - vr.height) / 2);
+      lbPanX = limitar(lbPanX, -maxX, maxX);
+      lbPanY = limitar(lbPanY, -maxY, maxY);
+    };
+
+    const aplicarTransformLb = () => {
+      limitarPan();
+      if (lbImg) {
+        lbImg.style.transform = lbZoom <= 1
+          ? "translate3d(0, 0, 0) scale(1)"
+          : `translate3d(${lbPanX.toFixed(1)}px, ${lbPanY.toFixed(1)}px, 0) scale(${lbZoom.toFixed(3)})`;
+      }
+      lbVisor?.classList.toggle("ampliado", lbZoom > 1);
+      if (lbZoomVal) lbZoomVal.textContent = Math.round(lbZoom * 100) + "%";
+      if (lbZoomOut) lbZoomOut.disabled = lbZoom <= LB_ZOOM_MIN + 0.01;
+      if (lbZoomIn) lbZoomIn.disabled = lbZoom >= LB_ZOOM_MAX - 0.01;
+      if (lbZoomReset) lbZoomReset.disabled = lbZoom <= LB_ZOOM_MIN + 0.01 && Math.abs(lbPanX) < 1 && Math.abs(lbPanY) < 1;
+    };
+
+    const definirZoomLb = (novoZoom) => {
+      lbZoom = limitar(Math.round(novoZoom * 100) / 100, LB_ZOOM_MIN, LB_ZOOM_MAX);
+      if (lbZoom <= 1) { lbPanX = 0; lbPanY = 0; }
+      aplicarTransformLb();
+    };
+
+    const restaurarZoomLb = () => {
+      lbZoom = 1;
+      lbPanX = 0;
+      lbPanY = 0;
+      aplicarTransformLb();
+    };
+
+    const renderizarLightbox = () => {
+      const lista = listaAtual();
+      if (!lista.length) return;
+      lbIndice = ((lbIndice % lista.length) + lista.length) % lista.length;
+      const item = lista[lbIndice];
+      restaurarZoomLb();
+      if (lbImg) {
+        lbImg.src = item.src;
+        lbImg.alt = item.alt;
+      }
+      if (lbCat) lbCat.textContent = item.grupoNome;
+      if (lbCont) lbCont.textContent = formatarPar(lbIndice, lista.length);
+      if (lbTitulo) lbTitulo.textContent = item.titulo;
+      if (lbDesc) lbDesc.textContent = item.desc;
+      if (lbAnuncio) lbAnuncio.textContent = `${item.titulo}, ${item.grupoNome}, imagem ${lbIndice + 1} de ${lista.length}.`;
+
+      // Mantém a vitrine sincronizada com a captura visualizada no lightbox
+      indiceNaLista = lbIndice;
+      exibirCapturaAtual({ animar: false, rolarThumb: true });
+      precarregarVizinhas(lista, lbIndice);
+    };
+
+    const aoTeclaLightbox = (e) => {
+      if (!lbAberto) return;
+      const temMod = e.ctrlKey || e.metaKey || e.altKey;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        fecharLightbox({ restaurarFoco: true });
+      } else if (!temMod && e.key === "ArrowRight") {
+        e.preventDefault();
+        lbIndice++;
+        renderizarLightbox();
+      } else if (!temMod && e.key === "ArrowLeft") {
+        e.preventDefault();
+        lbIndice--;
+        renderizarLightbox();
+      } else if (!temMod && (e.key === "+" || e.key === "=")) {
+        e.preventDefault();
+        definirZoomLb(lbZoom + LB_ZOOM_PASSO);
+      } else if (!temMod && e.key === "-") {
+        e.preventDefault();
+        definirZoomLb(lbZoom - LB_ZOOM_PASSO);
+      } else if (!temMod && e.key === "0") {
+        e.preventDefault();
+        restaurarZoomLb();
+      } else if (e.key === "Tab" && lbDialog) {
+        manterFocoNoContainer(e, lbDialog);
+      }
+    };
+
+    function abrirLightbox(idx, origemEl = null) {
+      if (!lbDialog) return;
+      fecharMenuMobile({ restaurarFoco: false, restaurarScroll: false });
+      lbOrigemFoco = origemEl || document.activeElement;
+      lbIndice = idx;
+      galeriaAtivada = true;
+      if (!lbAberto) {
+        lbAberto = true;
+        pausarArea("visualizador");
+        if (!lbTravaAtiva) {
+          travarScrollFundo();
+          lbTravaAtiva = true;
+        }
+        if (typeof lbDialog.showModal === "function") {
+          if (!lbDialog.open) lbDialog.showModal();
+        } else {
+          lbDialog.setAttribute("open", "");
+        }
+        document.addEventListener("keydown", aoTeclaLightbox);
+        requestAnimationFrame(() => {
+          lbDialog.classList.add("aberto");
+          lbFechar?.focus();
+        });
+      }
+      renderizarLightbox();
+    }
+
+    fecharLightbox = ({ restaurarFoco = true } = {}) => {
+      if (!lbDialog || !lbAberto) return;
+      lbAberto = false;
+      lbDialog.classList.remove("aberto");
+      document.removeEventListener("keydown", aoTeclaLightbox);
+      ponteirosLb.clear();
+      arrastoLb = null;
+      pinçaLb = null;
+      swipeLb = null;
+      lbVisor?.classList.remove("arrastando");
+      restaurarZoomLb();
+      if (typeof lbDialog.close === "function" && lbDialog.open) lbDialog.close();
+      else lbDialog.removeAttribute("open");
+      if (lbTravaAtiva) {
+        liberarScrollFundo({ restaurarPosicao: true });
+        lbTravaAtiva = false;
+      }
+      retomarArea("visualizador");
+      if (restaurarFoco && lbOrigemFoco && typeof lbOrigemFoco.focus === "function" && document.contains(lbOrigemFoco)) {
+        lbOrigemFoco.focus();
+      }
+      lbOrigemFoco = null;
+    };
+
+    lbDialog?.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      fecharLightbox({ restaurarFoco: true });
+    });
+    lbDialog?.addEventListener("click", (e) => {
+      if (e.target === lbDialog) fecharLightbox({ restaurarFoco: true });
+    });
+    lbFechar?.addEventListener("click", () => fecharLightbox({ restaurarFoco: true }));
+    lbAnt?.addEventListener("click", () => { lbIndice--; renderizarLightbox(); });
+    lbProx?.addEventListener("click", () => { lbIndice++; renderizarLightbox(); });
+    lbZoomIn?.addEventListener("click", () => definirZoomLb(lbZoom + LB_ZOOM_PASSO));
+    lbZoomOut?.addEventListener("click", () => definirZoomLb(lbZoom - LB_ZOOM_PASSO));
+    lbZoomReset?.addEventListener("click", restaurarZoomLb);
+
+    if (lbVisor) {
+      lbVisor.addEventListener("dblclick", () => {
+        if (lbZoom > 1.05) restaurarZoomLb();
+        else definirZoomLb(2);
+      });
+      lbVisor.addEventListener("wheel", (e) => {
+        if (!lbAberto || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        definirZoomLb(lbZoom + (e.deltaY < 0 ? 0.25 : -0.25));
+      }, { passive: false });
+
+      lbVisor.addEventListener("pointerdown", (e) => {
+        if (!lbAberto || e.button > 0) return;
+        lbVisor.setPointerCapture?.(e.pointerId);
+        ponteirosLb.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (ponteirosLb.size === 2) {
+          const pts = [...ponteirosLb.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinçaLb = { distInicial: dist, zoomInicial: lbZoom };
+          arrastoLb = null;
+          swipeLb = null;
+        } else if (ponteirosLb.size === 1) {
+          if (lbZoom > 1) {
+            arrastoLb = { id: e.pointerId, x0: e.clientX, y0: e.clientY, px0: lbPanX, py0: lbPanY };
+            lbVisor.classList.add("arrastando");
+          } else {
+            swipeLb = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+          }
+        }
+      });
+
+      lbVisor.addEventListener("pointermove", (e) => {
+        if (!ponteirosLb.has(e.pointerId)) return;
+        ponteirosLb.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinçaLb && ponteirosLb.size === 2) {
+          const pts = [...ponteirosLb.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          definirZoomLb(pinçaLb.zoomInicial * (dist / pinçaLb.distInicial));
+        } else if (arrastoLb && arrastoLb.id === e.pointerId && lbZoom > 1) {
+          lbPanX = arrastoLb.px0 + (e.clientX - arrastoLb.x0);
+          lbPanY = arrastoLb.py0 + (e.clientY - arrastoLb.y0);
+          aplicarTransformLb();
+        }
+      });
+
+      const soltarPonteiroLb = (e) => {
+        if (swipeLb && swipeLb.id === e.pointerId && lbZoom <= 1 && !pinçaLb) {
+          const dx = e.clientX - swipeLb.x0;
+          const dy = e.clientY - swipeLb.y0;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            lbIndice += dx < 0 ? 1 : -1;
+            renderizarLightbox();
+          }
+        }
+        ponteirosLb.delete(e.pointerId);
+        if (ponteirosLb.size < 2) pinçaLb = null;
+        if (arrastoLb?.id === e.pointerId) {
+          arrastoLb = null;
+          lbVisor.classList.remove("arrastando");
+        }
+        if (swipeLb?.id === e.pointerId) swipeLb = null;
+      };
+      lbVisor.addEventListener("pointerup", soltarPonteiroLb);
+      lbVisor.addEventListener("pointercancel", soltarPonteiroLb);
+    }
+
+    addEventListener("resize", () => {
+      if (lbAberto && lbZoom > 1) aplicarTransformLb();
+    });
+
+    // Exposição somente-leitura para auditoria de testes da galeria e visualizador
+    galeriaSec.__galeriaEstado = () => ({
+      totalGrupos: gruposGaleria.length,
+      totalTelas: todasTelas.length,
+      categoriaAtiva,
+      indiceNaLista,
+      listaQtd: listaAtual().length,
+      expandida: galeriaExpandida,
+      lightboxAberto: lbAberto,
+      lightboxZoom: lbZoom,
+      lightboxPan: { x: Math.round(lbPanX), y: Math.round(lbPanY) },
+    });
+  }
+
   /* ---------- 8. rolagem dinâmica ---------- */
   if (reduzido) return;
 
@@ -699,9 +1742,6 @@
 
   const alvosRola = $$("[data-rola]");
   const barra = $(".progresso i");
-  const faixa = $(".faixa");
-  const linhasFaixa = $$(".faixa-linha").map((el) => ({ el, trilho: $(".faixa-trilho", el), dir: Number(el.dataset.dir), w: 0 }));
-  let topoFaixa = 0, fimFaixa = 0;
   let medidas = [];
   let alturaTopo = innerHeight;
   let alturaDoc = document.documentElement.scrollHeight;
@@ -722,7 +1762,7 @@
   let presa = null;
   function medirDestaque() {
     if (!destaque || !miolo) return;
-    const cabe = movimento.matches && mqDesktopTopo.matches && innerHeight > 770 &&
+    const cabe = movimento.matches && mqDesktopTopo.matches && innerHeight >= 680 &&
       miolo.getBoundingClientRect().height <= innerHeight;
     destaque.classList.toggle("presa", cabe);
     if (!cabe) {
@@ -801,60 +1841,60 @@
       lado: "esquerda",
       acento: "#22D3EE",
       id: "01 / DESEMPENHO",
-      tituloAntes: "Mais foco. ",
-      tituloAcento: "Menos lentidão.",
-      desc: "Identifique o que consome os recursos do seu computador durante o trabalho e as tarefas do dia a dia.",
+      tituloAntes: "Visão clara ",
+      tituloAcento: "do sistema.",
+      desc: "Acompanhe a nota de saúde, o perfil ativo e o consumo de recursos no dia a dia.",
     },
     {
       lado: "direita",
       acento: "#22D3EE",
       id: "02 / DIAGNÓSTICO",
-      tituloAntes: "Entenda ",
-      tituloAcento: "seu PC.",
-      desc: "Descubra o que merece atenção no seu computador ou notebook e saiba por onde começar.",
+      tituloAntes: "Saiba o que ",
+      tituloAcento: "pede atenção.",
+      desc: "Veja os itens da nota, os componentes do PC e alertas de estabilidade do Windows.",
     },
     {
       lado: "esquerda",
-      acento: "#22D3EE",
+      acento: "#C4B5FD",
       id: "03 / JOGOS",
-      tituloAntes: "Cada FPS ",
-      tituloAcento: "importa.",
-      desc: "Prepare o PC para jogar e descubra o que limitou o desempenho em cada partida.",
+      tituloAntes: "Controle ",
+      tituloAcento: "em cada partida.",
+      desc: "Ative o Modo Jogo para priorizar a execução e acompanhar FPS, CPU e placa de vídeo.",
     },
     {
       lado: "direita",
       acento: "#67E8F9",
       id: "04 / REDE",
-      tituloAntes: "Conexão sob ",
-      tituloAcento: "controle.",
-      desc: "Verifique o ping, a estabilidade e a perda de pacotes da sua conexão.",
+      tituloAntes: "Estabilidade ",
+      tituloAcento: "da conexão.",
+      desc: "Meça o ping, identifique perdas de pacotes e avalie a rota até os servidores.",
     },
     {
       lado: "esquerda",
       acento: "#67E8F9",
       id: "05 / DNS",
-      tituloAntes: "Escolha ",
-      tituloAcento: "seu DNS.",
-      desc: "Compare o tempo de resposta dos servidores DNS antes de decidir qual utilizar.",
+      tituloAntes: "Compare ",
+      tituloAcento: "provedores DNS.",
+      desc: "Teste o tempo de resposta de seis servidores e reverta a troca quando quiser.",
     },
     {
       lado: "direita",
       acento: "#67E8F9",
       id: "06 / ARMAZENAMENTO",
-      tituloAntes: "Recupere ",
-      tituloAcento: "espaço.",
-      desc: "Identifique arquivos temporários e veja quanto espaço pode liberar com segurança.",
+      tituloAntes: "Limpeza ",
+      tituloAcento: "transparente.",
+      desc: "Confira arquivos temporários e o espaço que pode ser liberado antes de confirmar.",
     },
   ];
   const cenas = [
     { de: 0, narrativa: null },
-    { de: 12, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Mais foco. Menos lentidão." },
-    { de: 20, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Mais foco. Menos lentidão." },
-    { de: 27, foto: "diagnostico-verificacoes", cores: profundo, narrativa: 1, texto: "02 / DIAGNÓSTICO — Entenda seu PC." },
-    { de: 41, foto: "jogos-modo-jogo", cores: roxo, narrativa: 2, texto: "03 / JOGOS — Cada FPS importa." },
-    { de: 54, foto: "rede-conexao", cores: rede, narrativa: 3, texto: "04 / REDE — Conexão sob controle." },
-    { de: 67, foto: "rede-dns", cores: rede, narrativa: 4, texto: "05 / DNS — Escolha seu DNS." },
-    { de: 79, foto: "otimizar-armazenamento", cores: ["#0B5A6E", "#0C1E44"], narrativa: 5, texto: "06 / ARMAZENAMENTO — Recupere espaço." },
+    { de: 12, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Visão clara do sistema." },
+    { de: 20, foto: "inicio", cores: azul, narrativa: 0, texto: "01 / DESEMPENHO — Visão clara do sistema." },
+    { de: 27, foto: "diagnostico-verificacoes", cores: profundo, narrativa: 1, texto: "02 / DIAGNÓSTICO — Saiba o que pede atenção." },
+    { de: 41, foto: "jogos-modo-jogo", cores: roxo, narrativa: 2, texto: "03 / JOGOS — Controle em cada partida." },
+    { de: 54, foto: "rede-conexao", cores: rede, narrativa: 3, texto: "04 / REDE — Estabilidade da conexão." },
+    { de: 67, foto: "rede-dns", cores: rede, narrativa: 4, texto: "05 / DNS — Compare provedores DNS." },
+    { de: 79, foto: "otimizar-armazenamento", cores: ["#0B5A6E", "#0C1E44"], narrativa: 5, texto: "06 / ARMAZENAMENTO — Limpeza transparente." },
     { de: 91, cores: fim, narrativa: null },
   ];
   const DURACAO_TROCA = 220;
@@ -1468,8 +2508,8 @@
     const centroLocal = alvo.top + alvo.height / 2 - topoApresenta;
     const destinoY = Math.max(h * .52, centroLocal);
     const demo = sequencia && inicial > 0 && alvo.width > 0;
-    // Percurso útil ampliado em +20% (Etapa 2.2.1) para leitura confortável das 6 cenas sem alterar a velocidade nativa.
-    const curso = demo ? Math.round(h * (h <= 770 ? 3.36 : 3.84))
+    // Percurso calibrado (Etapa 2): leitura confortável das 6 cenas sem vazios prolongados.
+    const curso = demo ? Math.round(h * (h <= 770 ? 2.85 : 3.25))
       : topoApresenta + scrollY + centroLocal - destinoY;
     if (!inicial || !alvo.width || curso <= h * .52) {
       passagem.classList.remove("com-viagem");
@@ -1562,10 +2602,6 @@
     medirViagem();
     if (pular) pular.hidden = !viagem?.demo;
     medirDestaque();
-    if (faixa) {
-      topoFaixa = topoNaPagina(faixa);
-      fimFaixa = topoFaixa + faixa.offsetHeight;
-    }
     medidas = alvosRola.map((el) => ({ el, top: topoNaPagina(el), h: el.offsetHeight || 1, p: -1, e: -1 }));
     alturaTopo = topo ? topo.offsetHeight : innerHeight;
     alturaDoc = document.documentElement.scrollHeight;
@@ -1578,7 +2614,6 @@
         altura: parseFloat(csV.height) || 1,
       };
     } else vagaCaixa = null;
-    linhasFaixa.forEach((l) => { const t = l.trilho?.firstElementChild; l.w = t ? t.offsetWidth : 0; });
     if (!mqDesktopTopo.matches || !movimento.matches) definirLateraisInertes(false);
     solicitarQuadro();
   }
@@ -1682,12 +2717,10 @@
     mqDesktopTopo.addEventListener("change", () => soltarPonteiro(true));
     movimento.addEventListener("change", () => {
       soltarPonteiro(true);
-      if (movimento.matches) retomarArea("reducao");
-      else pausarArea("reducao");
     });
   }
 
-  let yLiso = scrollY, yAnterior = scrollY, inclinacao = 0, ultimo = performance.now();
+  let yLiso = scrollY, yAnterior = scrollY, ultimo = performance.now();
   let rafId = 0;
   solicitarQuadro = () => {
     if (rafId) return;
@@ -1824,30 +2857,11 @@
 
     atualizarDestaque(yReal);
 
-    // Faixa sem avanço autônomo. A posição é reversível e não acumula deltas.
-    if (faixa && movimento.matches && yReal + vh > topoFaixa && yReal < fimFaixa) {
-      const alvo = limitar(velocidade * .18, -3, 3);
-      inclinacao += (alvo - inclinacao) * (1 - Math.exp(-dt / 55));
-      if (Math.abs(inclinacao) < .005) inclinacao = 0;
-      const deslocamento = (yReal + vh - topoFaixa) * .4;
-      for (const l of linhasFaixa) {
-        if (!l.w || !l.trilho) continue;
-        const x = -(((deslocamento * l.dir) % l.w + l.w) % l.w);
-        const angulo = (-inclinacao * l.dir).toFixed(2);
-        if (l.x !== x) l.trilho.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
-        if (l.angulo !== angulo) l.el.style.transform = `skewX(${angulo}deg)`;
-        l.x = x;
-        l.angulo = angulo;
-      }
-    } else {
-      inclinacao = 0;
-    }
-
     // barra de progresso
     if (barra) barra.style.transform = `scaleX(${limitar(yReal / Math.max(1, alturaDoc - vh), 0, 1).toFixed(4)})`;
 
-    // Loop sob demanda: mantém rAF ativo apenas enquanto há rolagem, transição de cena,
-    // amortecimento de ponteiro ou inclinação da faixa em curso (zero CPU em repouso).
+    // Loop sob demanda: mantém rAF ativo apenas enquanto há rolagem, transição de cena
+    // ou amortecimento de ponteiro em curso (zero CPU em repouso).
     const precisaContinuar =
       Math.abs(yReal - yLiso) >= 0.05 ||
       Math.abs(velocidade) >= 0.05 ||
@@ -1862,7 +2876,6 @@
       Math.abs(jyAlvo - jy) >= 0.0005 ||
       Math.abs(jAtivoAlvo - jAtivo) >= 0.0005 ||
       Math.abs(luzAlvo - luzForca) >= 0.0005 ||
-      Math.abs(inclinacao) >= 0.005 ||
       transicaoCena !== null ||
       animNarrativa !== null;
     if (precisaContinuar) rafId = requestAnimationFrame(quadro);

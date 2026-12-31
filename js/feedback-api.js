@@ -488,7 +488,12 @@
       };
       return demoEstado;
     })();
-    return demoCarregando;
+    try {
+      return await demoCarregando;
+    } finally {
+      // Permitir nova tentativa após falha ao carregar os dados de teste.
+      demoCarregando = null;
+    }
   }
 
   function snapshotRascunhoDemo(r, s) {
@@ -1017,28 +1022,7 @@
       atualizarMenu();
     }
 
-    // Versão dinâmica (mesma regra segura da página principal: nunca exibe versão antiga estática)
-    const REPO = "eduardocampusti/otimizador-vencerdigital";
-    const INSTALADOR = /^Otimizador-VencerDigital-(\d+\.\d+\.\d+)\.exe$/;
-    const aplicarVersao = (v) => {
-      if (!v || !v.versao || !v.url) return;
-      document.querySelectorAll("[data-baixar]").forEach((a) => { a.href = v.url; });
-      document.querySelectorAll("[data-versao]").forEach((el) => { el.textContent = v.versao; });
-      document.querySelectorAll("[data-meta-versao]").forEach((el) => { el.hidden = false; });
-    };
-    fetch("/versao.json", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v) => {
-        if (v && v.versao && v.url) { aplicarVersao(v); return; }
-        return fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((rel) => {
-            const asset = rel?.assets?.find((a) => INSTALADOR.test(a.name));
-            if (asset) aplicarVersao({ versao: asset.name.match(INSTALADOR)[1], url: asset.browser_download_url });
-          });
-      })
-      .catch(() => {});
-
+    // O módulo versao-publica.js também atende às subpáginas.
     sincronizarLinksExemplo();
   }
 

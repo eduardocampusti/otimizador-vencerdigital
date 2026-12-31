@@ -13,23 +13,40 @@ RedirectMatch 404 /\.(git|hostinger)
   Require all denied
 </FilesMatch>
 
-<IfModule mod_headers.c>
-  # Fontes e imagens: cache longo
-  <FilesMatch "\.(woff2|webp|svg)$">
-    Header set Cache-Control "public, max-age=2592000"
-  </FilesMatch>
-  # Estilo e script: revalidar a cada hora
-  <FilesMatch "\.(css|js)$">
-    Header set Cache-Control "public, max-age=3600, must-revalidate"
-  </FilesMatch>
-  # Página e versão: sempre conferir (a versão nova aparece na hora)
-  <FilesMatch "^(index\.html|versao\.json)$">
-    Header set Cache-Control "no-cache"
-  </FilesMatch>
-  Header set X-Content-Type-Options "nosniff"
-  Header set Referrer-Policy "strict-origin-when-cross-origin"
-</IfModule>
-
 <Files "error_log">
   Require all denied
 </Files>
+
+# Tipos MIME modernos (garante compatibilidade em servidores Apache/LiteSpeed)
+<IfModule mod_mime.c>
+  AddType font/woff2 .woff2
+  AddType image/webp .webp
+  AddType image/svg+xml .svg
+  AddType application/json .json
+  AddType text/javascript .js .mjs
+</IfModule>
+
+# Compactação de ativos textuais (HTML, CSS, JS, JSON, SVG, XML)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml application/xml text/xml
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Fontes e imagens (inclusive Open Graph e miniaturas): cache de 30 dias
+  <FilesMatch "\.(woff2|webp|svg|png|jpe?g|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # CSS e JS versionados por revisão (?rev=<hash8>): cache de 7 dias com revalidação
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=604800, must-revalidate"
+  </FilesMatch>
+  # Páginas HTML, versao.json e sitemap: sempre revalidar para refletir novas revisões e versões
+  <FilesMatch "\.(html|xml)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <Files "versao.json">
+    Header set Cache-Control "no-cache"
+  </Files>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
