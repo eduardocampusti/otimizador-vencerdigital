@@ -4,12 +4,12 @@
  *   1. O canal estável oficial é consultado em /releases/latest (somente
  *      publicações não-rascunho e não pré-lançamento).
  *   2. A versão comercial explicitamente aprovada pelo proprietário em
- *      POLITICA.aprovada (atualmente 2.12.3) é autorizada de forma nominal
+ *      POLITICA.aprovada (atualmente 2.13.0) é autorizada de forma nominal
  *      e restrita, mesmo enquanto permanecer marcada como Pre-release no GitHub.
  *      Nenhum outro pré-lançamento futuro é aceito automaticamente.
  *   3. As versões válidas são comparadas numericamente (major.minor.patch):
- *      - Se /releases/latest publicar a própria 2.12.3 como estável (Latest) ou
- *        qualquer versão estável superior (ex.: 2.12.4, 2.13.0, 3.0.0), o canal
+ *      - Se /releases/latest publicar a própria 2.13.0 como estável (Latest) ou
+ *        qualquer versão estável superior (ex.: 2.13.1, 2.14.0, 3.0.0), o canal
  *        estável assume automaticamente sem alterar nenhuma página do site.
  *      - Uma resposta atrasada de versão mais antiga (ex.: 2.3.2) nunca
  *        substitui a versão aprovada mais nova.
@@ -39,13 +39,13 @@
     baseReleases: BASE_RELEASES,
     destinoFallbackSeguro: BASE_RELEASES + "latest",
     aprovada: Object.freeze({
-      versao: "2.12.3",
-      tag: "v2.12.3",
-      arquivo: "Instalar-Otimizador-VencerDigital-2.12.3.exe",
-      url: BASE_RELEASES + "download/v2.12.3/Instalar-Otimizador-VencerDigital-2.12.3.exe",
-      pagina: BASE_RELEASES + "tag/v2.12.3",
-      tamanho: 82229248,
-      sha256: "82cc500925c860881baad6e9d3e98cd3ff59e2d289bacd99eb17a268adc7f631"
+      versao: "2.13.0",
+      tag: "v2.13.0",
+      arquivo: "Instalar-Otimizador-VencerDigital-2.13.0.exe",
+      url: BASE_RELEASES + "download/v2.13.0/Instalar-Otimizador-VencerDigital-2.13.0.exe",
+      pagina: BASE_RELEASES + "tag/v2.13.0",
+      tamanho: 82365440,
+      sha256: "468c47a744da4dde3ee41a4f10b9525cfc3d27d9c8055b25888fc5864b29ab3e"
     })
   });
 
